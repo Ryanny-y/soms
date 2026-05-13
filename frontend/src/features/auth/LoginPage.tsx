@@ -1,17 +1,29 @@
-import { type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { homeForRole, useAuth } from '../../app/auth/authContext'
 
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setError('')
+    setIsSubmitting(true)
     const data = new FormData(event.currentTarget)
-    const email = String(data.get('email') ?? '').toLowerCase()
-    const user = login(email.includes('charlotte') || email.includes('member') ? 'MEMBER' : 'ADMIN')
-    navigate(homeForRole(user.role), { replace: true })
+    const email = String(data.get('email') ?? '').trim()
+    const password = String(data.get('password') ?? '')
+
+    try {
+      const user = await login(email, password)
+      navigate(homeForRole(user.role), { replace: true })
+    } catch {
+      setError('Invalid credentials. Try admin/admin123 or member/member123.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -41,7 +53,7 @@ export function LoginPage() {
                 className="h-full min-w-0 flex-1 bg-transparent text-slate-800 outline-none placeholder:text-slate-400"
                 name="email"
                 placeholder="Enter your email"
-                type="email"
+                type="text"
               />
             </span>
           </label>
@@ -69,12 +81,17 @@ export function LoginPage() {
             </button>
           </div>
 
+          {error ? (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>
+          ) : null}
+
           <button
-            className="flex min-h-12 items-center justify-center gap-3 rounded-xl bg-soms-blue px-5 font-black text-white shadow-lg shadow-blue-900/25 transition hover:bg-soms-blue-dark"
+            className="flex min-h-12 items-center justify-center gap-3 rounded-xl bg-soms-blue px-5 font-black text-white shadow-lg shadow-blue-900/25 transition hover:bg-soms-blue-dark disabled:cursor-not-allowed disabled:opacity-70"
+            disabled={isSubmitting}
             type="submit"
           >
             <SignInIcon />
-            Sign In
+            {isSubmitting ? 'Signing In...' : 'Sign In'}
           </button>
         </div>
 

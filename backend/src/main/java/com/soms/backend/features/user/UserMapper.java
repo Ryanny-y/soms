@@ -7,6 +7,6 @@ import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface UserMapper {
-    @Mapping(target = "active", source = "active")
+    @Mapping(target = "isActive", source = "active")
     UserResponse toResponse(User user);
 }

@@ -3,7 +3,7 @@ import type { Role, User } from '../../entities/soms/types'
 
 export type AuthContextValue = {
   user: User | null
-  login: (role: Role) => User
+  login: (email: string, password: string) => Promise<User>
   logout: () => void
 }
 

@@ -21,6 +21,6 @@ public class UserResponse {
     private UserRole role;
     private String program;
     private Integer yearLevel;
-    private Boolean active;
+    private Boolean isActive;
     private OffsetDateTime createdAt;
 }
