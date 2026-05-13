@@ -5,6 +5,7 @@ import { AuditPage } from '../../features/audit/AuditPage'
 import { DashboardPage } from '../../features/dashboard/DashboardPage'
 import { EventsPage } from '../../features/events/EventsPage'
 import { LoginPage } from '../../features/auth/LoginPage'
+import { OrganizationDetailsPage } from '../../features/organizations/OrganizationDetailsPage'
 import { OrganizationsPage } from '../../features/organizations/OrganizationsPage'
 import { StudentPortalPage } from '../../features/student-portal/StudentPortalPage'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate replace to="/admin/dashboard" /> },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'organizations', element: <OrganizationsPage /> },
+          { path: 'organizations/:id', element: <OrganizationDetailsPage /> },
           { path: 'events', element: <EventsPage /> },
           { path: 'attendance', element: <AttendancePage /> },
           { path: 'audit', element: <AuditPage /> },

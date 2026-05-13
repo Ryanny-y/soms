@@ -78,7 +78,7 @@ export function AppShell() {
           {navItems.map(({ key, label, icon: Icon }) => {
             const disabled = key === 'feedback' || key === 'reports'
             const route = `/${user.role === 'ADMIN' ? 'admin' : 'member'}/${key}`
-            const active = location.pathname === route
+            const active = location.pathname === route || location.pathname.startsWith(`${route}/`)
 
             return (
               <button

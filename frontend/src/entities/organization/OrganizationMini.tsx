@@ -1,3 +1,4 @@
+import { backendAssetUrl } from '../../lib/apiClient'
 import { truncate } from '../../lib/format'
 import { Badge } from '../../shared/ui/Badge'
 import type { Organization } from '../soms/types'
@@ -13,7 +14,7 @@ export function OrganizationMini({
 }) {
   return (
     <article className="relative flex min-h-20 items-center gap-3 rounded-xl bg-soms-soft p-3">
-      <img className="size-13 rounded-full object-cover" alt="" src={organization.logoUrl} />
+      <img className="size-13 rounded-full object-cover" alt="" src={backendAssetUrl(organization.logoUrl)} />
       <div className="min-w-0">
         <h3 className="truncate font-semibold text-slate-950">{truncate(organization.name, 52)}</h3>
         <p className="mt-1 truncate text-sm text-slate-700">
