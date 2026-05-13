@@ -56,6 +56,20 @@ export type Activity = {
   timeAgo: string
 }
 
+export type AuditLog = {
+  id: string
+  message: string
+  actorName?: string
+  actorEmail?: string
+  action: string
+  entityType?: string
+  entityId?: string
+  details?: string
+  ipAddress?: string
+  createdAt?: string
+  timeAgo: string
+}
+
 export type AttendanceRanking = {
   organization: Organization
   rank: number

@@ -58,6 +58,21 @@ public final class Records {
     public record Activity(String id, String message, String timeAgo) {
     }
 
+    public record AuditLog(
+            String id,
+            String message,
+            String actorName,
+            String actorEmail,
+            String action,
+            String entityType,
+            String entityId,
+            String details,
+            String ipAddress,
+            String createdAt,
+            String timeAgo
+    ) {
+    }
+
     public record AttendanceRanking(
             Organization organization,
             int rank,

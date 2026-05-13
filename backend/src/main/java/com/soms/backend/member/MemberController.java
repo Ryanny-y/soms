@@ -1,14 +1,16 @@
 package com.soms.backend.member;
 
-import com.soms.backend.domain.Records.Activity;
+import com.soms.backend.domain.Records.AuditLog;
 import com.soms.backend.domain.Records.AttendanceRanking;
 import com.soms.backend.domain.Records.Event;
 import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.UserRole;
+import com.soms.backend.admin.AuditLogService;
 import com.soms.backend.admin.AdminEventService;
 import com.soms.backend.admin.AdminOrganizationService;
 import com.soms.backend.admin.AttendanceAnalyticsService;
 import com.soms.backend.service.DemoDataService;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,17 +26,20 @@ public class MemberController {
     private final AdminEventService adminEventService;
     private final AdminOrganizationService adminOrganizationService;
     private final AttendanceAnalyticsService attendanceAnalyticsService;
+    private final AuditLogService auditLogService;
 
     public MemberController(
             DemoDataService demoDataService,
             AdminEventService adminEventService,
             AdminOrganizationService adminOrganizationService,
-            AttendanceAnalyticsService attendanceAnalyticsService
+            AttendanceAnalyticsService attendanceAnalyticsService,
+            AuditLogService auditLogService
     ) {
         this.demoDataService = demoDataService;
         this.adminEventService = adminEventService;
         this.adminOrganizationService = adminOrganizationService;
         this.attendanceAnalyticsService = attendanceAnalyticsService;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping("/dashboard")
@@ -68,7 +73,7 @@ public class MemberController {
     }
 
     @GetMapping("/activity")
-    public List<Activity> activity() {
-        return demoDataService.activities();
+    public List<AuditLog> activity(Authentication authentication) {
+        return auditLogService.findForUser(authentication.getName());
     }
 }

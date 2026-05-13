@@ -1,16 +1,17 @@
 package com.soms.backend.admin;
 
-import com.soms.backend.domain.Records.Activity;
 import com.soms.backend.domain.Records.AttendanceBatchRequest;
 import com.soms.backend.domain.Records.AttendanceRanking;
 import com.soms.backend.domain.Records.AttendanceRosterItem;
 import com.soms.backend.domain.Records.AttendanceStatusRequest;
+import com.soms.backend.domain.Records.AuditLog;
 import com.soms.backend.domain.Records.Event;
 import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.EventStatus;
-import com.soms.backend.service.DemoDataService;
+import jakarta.servlet.http.HttpServletRequest;
 import com.soms.backend.upload.UploadStorageService;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,29 +30,29 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
-    private final DemoDataService demoDataService;
     private final AdminDashboardService adminDashboardService;
     private final AdminOrganizationService adminOrganizationService;
     private final AdminEventService adminEventService;
     private final AttendanceAnalyticsService attendanceAnalyticsService;
     private final AttendanceRecordingService attendanceRecordingService;
+    private final AuditLogService auditLogService;
     private final UploadStorageService uploadStorageService;
 
     public AdminController(
-            DemoDataService demoDataService,
             AdminDashboardService adminDashboardService,
             AdminOrganizationService adminOrganizationService,
             AdminEventService adminEventService,
             AttendanceAnalyticsService attendanceAnalyticsService,
             AttendanceRecordingService attendanceRecordingService,
+            AuditLogService auditLogService,
             UploadStorageService uploadStorageService
     ) {
-        this.demoDataService = demoDataService;
         this.adminDashboardService = adminDashboardService;
         this.adminOrganizationService = adminOrganizationService;
         this.adminEventService = adminEventService;
         this.attendanceAnalyticsService = attendanceAnalyticsService;
         this.attendanceRecordingService = attendanceRecordingService;
+        this.auditLogService = auditLogService;
         this.uploadStorageService = uploadStorageService;
     }
 
@@ -66,8 +67,10 @@ public class AdminController {
     }
 
     @PostMapping(value = "/organizations", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Organization createOrganization(@RequestBody Organization organization) {
-        return adminOrganizationService.create(organization);
+    public Organization createOrganization(@RequestBody Organization organization, Authentication authentication, HttpServletRequest request) {
+        Organization created = adminOrganizationService.create(organization);
+        auditLogService.record(authentication, "create", "organization", created.id(), created.name(), request);
+        return created;
     }
 
     @PostMapping(value = "/organizations", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -81,13 +84,17 @@ public class AdminController {
             @RequestParam(required = false) String facultyContact,
             @RequestParam(required = false) String mission,
             @RequestParam(required = false) String vision,
-            @RequestParam(required = false) MultipartFile logo
+            @RequestParam(required = false) MultipartFile logo,
+            Authentication authentication,
+            HttpServletRequest request
     ) throws IOException {
         String logoUrl = logo == null || logo.isEmpty() ? null : uploadStorageService.storeImage(logo);
-        return adminOrganizationService.create(
+        Organization created = adminOrganizationService.create(
                 organizationFromForm(name, abbreviation, description, null, category, academicProgram, facultyAdviser, facultyContact, mission, vision),
                 logoUrl
         );
+        auditLogService.record(authentication, "create", "organization", created.id(), created.name(), request);
+        return created;
     }
 
     @GetMapping("/organizations/{id}")
@@ -96,8 +103,10 @@ public class AdminController {
     }
 
     @PutMapping(value = "/organizations/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Organization updateOrganization(@PathVariable String id, @RequestBody Organization organization) {
-        return adminOrganizationService.update(id, organization);
+    public Organization updateOrganization(@PathVariable String id, @RequestBody Organization organization, Authentication authentication, HttpServletRequest request) {
+        Organization updated = adminOrganizationService.update(id, organization);
+        auditLogService.record(authentication, "update", "organization", updated.id(), updated.name(), request);
+        return updated;
     }
 
     @PutMapping(value = "/organizations/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -112,21 +121,27 @@ public class AdminController {
             @RequestParam(required = false) String facultyContact,
             @RequestParam(required = false) String mission,
             @RequestParam(required = false) String vision,
-            @RequestParam(required = false) MultipartFile logo
+            @RequestParam(required = false) MultipartFile logo,
+            Authentication authentication,
+            HttpServletRequest request
     ) throws IOException {
         String logoUrl = logo == null || logo.isEmpty() ? null : uploadStorageService.storeImage(logo);
-        return adminOrganizationService.update(
+        Organization updated = adminOrganizationService.update(
                 id,
                 organizationFromForm(name, abbreviation, description, null, category, academicProgram, facultyAdviser, facultyContact, mission, vision),
                 logoUrl
         );
+        auditLogService.record(authentication, "update", "organization", updated.id(), updated.name(), request);
+        return updated;
     }
 
     @DeleteMapping("/organizations/{id}")
-    public Map<String, String> deleteOrganization(@PathVariable String id) {
+    public Map<String, String> deleteOrganization(@PathVariable String id, Authentication authentication, HttpServletRequest request) {
+        Organization organization = adminOrganizationService.findById(id);
         if (!adminOrganizationService.delete(id)) {
             throw new IllegalArgumentException("Organization not found");
         }
+        auditLogService.record(authentication, "delete", "organization", organization.id(), organization.name(), request);
         return Map.of("status", "deleted", "id", id);
     }
 
@@ -136,8 +151,10 @@ public class AdminController {
     }
 
     @PostMapping(value = "/events", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Event createEvent(@RequestBody Event event) {
-        return adminEventService.create(event);
+    public Event createEvent(@RequestBody Event event, Authentication authentication, HttpServletRequest request) {
+        Event created = adminEventService.create(event);
+        auditLogService.record(authentication, "create", "event", created.id(), created.title(), request);
+        return created;
     }
 
     @PostMapping(value = "/events", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -153,13 +170,17 @@ public class AdminController {
             @RequestParam(required = false) EventStatus status,
             @RequestParam(defaultValue = "0") int maxParticipants,
             @RequestParam(defaultValue = "false") boolean membersOnly,
-            @RequestParam(required = false) MultipartFile banner
+            @RequestParam(required = false) MultipartFile banner,
+            Authentication authentication,
+            HttpServletRequest request
     ) throws IOException {
         String bannerUrl = banner == null || banner.isEmpty() ? null : uploadStorageService.storeImage(banner);
-        return adminEventService.create(
+        Event created = adminEventService.create(
                 eventFromForm(organizationId, title, subtitle, description, eventDate, startTime, endTime, venue, status, maxParticipants, membersOnly, null),
                 bannerUrl
         );
+        auditLogService.record(authentication, "create", "event", created.id(), created.title(), request);
+        return created;
     }
 
     @GetMapping("/events/{id}")
@@ -168,8 +189,10 @@ public class AdminController {
     }
 
     @PutMapping(value = "/events/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Event updateEvent(@PathVariable String id, @RequestBody Event event) {
-        return adminEventService.update(id, event);
+    public Event updateEvent(@PathVariable String id, @RequestBody Event event, Authentication authentication, HttpServletRequest request) {
+        Event updated = adminEventService.update(id, event);
+        auditLogService.record(authentication, "update", "event", updated.id(), updated.title(), request);
+        return updated;
     }
 
     @PutMapping(value = "/events/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -186,21 +209,27 @@ public class AdminController {
             @RequestParam(required = false) EventStatus status,
             @RequestParam(defaultValue = "0") int maxParticipants,
             @RequestParam(defaultValue = "false") boolean membersOnly,
-            @RequestParam(required = false) MultipartFile banner
+            @RequestParam(required = false) MultipartFile banner,
+            Authentication authentication,
+            HttpServletRequest request
     ) throws IOException {
         String bannerUrl = banner == null || banner.isEmpty() ? null : uploadStorageService.storeImage(banner);
-        return adminEventService.update(
+        Event updated = adminEventService.update(
                 id,
                 eventFromForm(organizationId, title, subtitle, description, eventDate, startTime, endTime, venue, status, maxParticipants, membersOnly, null),
                 bannerUrl
         );
+        auditLogService.record(authentication, "update", "event", updated.id(), updated.title(), request);
+        return updated;
     }
 
     @DeleteMapping("/events/{id}")
-    public Map<String, String> deleteEvent(@PathVariable String id) {
+    public Map<String, String> deleteEvent(@PathVariable String id, Authentication authentication, HttpServletRequest request) {
+        Event event = adminEventService.findById(id);
         if (!adminEventService.delete(id)) {
             throw new IllegalArgumentException("Event not found");
         }
+        auditLogService.record(authentication, "delete", "event", event.id(), event.title(), request);
         return Map.of("status", "deleted", "id", id);
     }
 
@@ -223,22 +252,30 @@ public class AdminController {
     public AttendanceRosterItem markAttendance(
             @PathVariable String eventId,
             @PathVariable String userId,
-            @RequestBody AttendanceStatusRequest request
+            @RequestBody AttendanceStatusRequest attendanceRequest,
+            Authentication authentication,
+            HttpServletRequest request
     ) {
-        return attendanceRecordingService.mark(eventId, userId, request);
+        AttendanceRosterItem updated = attendanceRecordingService.mark(eventId, userId, attendanceRequest);
+        auditLogService.record(authentication, "attendance_update", "event", eventId, updated.fullName(), request);
+        return updated;
     }
 
     @PutMapping("/attendance/events/{eventId}/roster")
     public List<AttendanceRosterItem> markAttendanceBatch(
             @PathVariable String eventId,
-            @RequestBody AttendanceBatchRequest request
+            @RequestBody AttendanceBatchRequest attendanceRequest,
+            Authentication authentication,
+            HttpServletRequest request
     ) {
-        return attendanceRecordingService.markBatch(eventId, request);
+        List<AttendanceRosterItem> roster = attendanceRecordingService.markBatch(eventId, attendanceRequest);
+        auditLogService.record(authentication, "attendance_update", "event", eventId, "batch roster", request);
+        return roster;
     }
 
     @GetMapping("/audit-logs")
-    public List<Activity> auditLogs() {
-        return demoDataService.activities();
+    public List<AuditLog> auditLogs() {
+        return auditLogService.findAll();
     }
 
     private Organization organizationFromForm(

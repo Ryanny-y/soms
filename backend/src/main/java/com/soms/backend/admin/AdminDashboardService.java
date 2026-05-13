@@ -9,17 +9,17 @@ import org.springframework.stereotype.Service;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Duration;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class AdminDashboardService {
     private final JdbcTemplate jdbcTemplate;
+    private final AuditLogService auditLogService;
 
-    public AdminDashboardService(JdbcTemplate jdbcTemplate) {
+    public AdminDashboardService(JdbcTemplate jdbcTemplate, AuditLogService auditLogService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.auditLogService = auditLogService;
     }
 
     public Map<String, Object> dashboard() {
@@ -89,19 +89,7 @@ public class AdminDashboardService {
     }
 
     private List<Activity> activityFeed() {
-        return jdbcTemplate.query(
-                """
-                SELECT id, action, entity_type, created_at
-                FROM audit_logs
-                ORDER BY created_at DESC
-                LIMIT 8
-                """,
-                (rs, rowNum) -> new Activity(
-                        rs.getString("id"),
-                        activityMessage(rs.getString("action"), rs.getString("entity_type")),
-                        timeAgo(rs.getObject("created_at", OffsetDateTime.class))
-                )
-        );
+        return auditLogService.recentActivities(8);
     }
 
     private Organization mapOrganization(ResultSet rs) throws SQLException {
@@ -143,27 +131,6 @@ public class AdminDashboardService {
                 rs.getString("banner_url"),
                 rs.getBoolean("members_only")
         );
-    }
-
-    private String activityMessage(String action, String entityType) {
-        if (entityType == null || entityType.isBlank()) {
-            return action;
-        }
-        return action + " " + entityType;
-    }
-
-    private String timeAgo(OffsetDateTime createdAt) {
-        Duration elapsed = Duration.between(createdAt, OffsetDateTime.now());
-        if (elapsed.toMinutes() < 1) {
-            return "Just now";
-        }
-        if (elapsed.toHours() < 1) {
-            return elapsed.toMinutes() + "m ago";
-        }
-        if (elapsed.toDays() < 1) {
-            return elapsed.toHours() + "h ago";
-        }
-        return elapsed.toDays() + "d ago";
     }
 
     private long valueOrZero(Long value) {
