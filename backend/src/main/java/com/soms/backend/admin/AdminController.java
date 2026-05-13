@@ -4,6 +4,7 @@ import com.soms.backend.domain.Records.Activity;
 import com.soms.backend.domain.Records.AttendanceRanking;
 import com.soms.backend.domain.Records.Event;
 import com.soms.backend.domain.Records.Organization;
+import com.soms.backend.domain.EventStatus;
 import com.soms.backend.service.DemoDataService;
 import com.soms.backend.upload.UploadStorageService;
 import org.springframework.http.MediaType;
@@ -28,17 +29,20 @@ public class AdminController {
     private final DemoDataService demoDataService;
     private final AdminDashboardService adminDashboardService;
     private final AdminOrganizationService adminOrganizationService;
+    private final AdminEventService adminEventService;
     private final UploadStorageService uploadStorageService;
 
     public AdminController(
             DemoDataService demoDataService,
             AdminDashboardService adminDashboardService,
             AdminOrganizationService adminOrganizationService,
+            AdminEventService adminEventService,
             UploadStorageService uploadStorageService
     ) {
         this.demoDataService = demoDataService;
         this.adminDashboardService = adminDashboardService;
         this.adminOrganizationService = adminOrganizationService;
+        this.adminEventService = adminEventService;
         this.uploadStorageService = uploadStorageService;
     }
 
@@ -119,29 +123,75 @@ public class AdminController {
 
     @GetMapping("/events")
     public List<Event> events() {
-        return demoDataService.events();
+        return adminEventService.findAll();
     }
 
-    @PostMapping("/events")
+    @PostMapping(value = "/events", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Event createEvent(@RequestBody Event event) {
-        return event;
+        return adminEventService.create(event);
+    }
+
+    @PostMapping(value = "/events", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Event createEvent(
+            @RequestParam String organizationId,
+            @RequestParam String title,
+            @RequestParam(required = false) String subtitle,
+            @RequestParam(required = false) String description,
+            @RequestParam String eventDate,
+            @RequestParam(required = false) String startTime,
+            @RequestParam(required = false) String endTime,
+            @RequestParam(required = false) String venue,
+            @RequestParam(required = false) EventStatus status,
+            @RequestParam(defaultValue = "0") int maxParticipants,
+            @RequestParam(defaultValue = "false") boolean membersOnly,
+            @RequestParam(required = false) MultipartFile banner
+    ) throws IOException {
+        String bannerUrl = banner == null || banner.isEmpty() ? null : uploadStorageService.storeImage(banner);
+        return adminEventService.create(
+                eventFromForm(organizationId, title, subtitle, description, eventDate, startTime, endTime, venue, status, maxParticipants, membersOnly, null),
+                bannerUrl
+        );
     }
 
     @GetMapping("/events/{id}")
     public Event event(@PathVariable String id) {
-        return demoDataService.events().stream()
-                .filter(event -> event.id().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+        return adminEventService.findById(id);
     }
 
-    @PutMapping("/events/{id}")
+    @PutMapping(value = "/events/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Event updateEvent(@PathVariable String id, @RequestBody Event event) {
-        return event;
+        return adminEventService.update(id, event);
+    }
+
+    @PutMapping(value = "/events/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Event updateEvent(
+            @PathVariable String id,
+            @RequestParam String organizationId,
+            @RequestParam String title,
+            @RequestParam(required = false) String subtitle,
+            @RequestParam(required = false) String description,
+            @RequestParam String eventDate,
+            @RequestParam(required = false) String startTime,
+            @RequestParam(required = false) String endTime,
+            @RequestParam(required = false) String venue,
+            @RequestParam(required = false) EventStatus status,
+            @RequestParam(defaultValue = "0") int maxParticipants,
+            @RequestParam(defaultValue = "false") boolean membersOnly,
+            @RequestParam(required = false) MultipartFile banner
+    ) throws IOException {
+        String bannerUrl = banner == null || banner.isEmpty() ? null : uploadStorageService.storeImage(banner);
+        return adminEventService.update(
+                id,
+                eventFromForm(organizationId, title, subtitle, description, eventDate, startTime, endTime, venue, status, maxParticipants, membersOnly, null),
+                bannerUrl
+        );
     }
 
     @DeleteMapping("/events/{id}")
     public Map<String, String> deleteEvent(@PathVariable String id) {
+        if (!adminEventService.delete(id)) {
+            throw new IllegalArgumentException("Event not found");
+        }
         return Map.of("status", "deleted", "id", id);
     }
 
@@ -188,6 +238,42 @@ public class AdminController {
                 vision,
                 0,
                 0
+        );
+    }
+
+    private Event eventFromForm(
+            String organizationId,
+            String title,
+            String subtitle,
+            String description,
+            String eventDate,
+            String startTime,
+            String endTime,
+            String venue,
+            EventStatus status,
+            int maxParticipants,
+            boolean membersOnly,
+            String bannerUrl
+    ) {
+        return new Event(
+                null,
+                organizationId,
+                null,
+                null,
+                null,
+                title,
+                subtitle,
+                description,
+                eventDate,
+                startTime,
+                endTime,
+                venue,
+                status == null ? EventStatus.UPCOMING : status,
+                maxParticipants,
+                0,
+                0,
+                bannerUrl,
+                membersOnly
         );
     }
 }

@@ -5,6 +5,8 @@ import com.soms.backend.domain.Records.AttendanceRanking;
 import com.soms.backend.domain.Records.Event;
 import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.UserRole;
+import com.soms.backend.admin.AdminEventService;
+import com.soms.backend.admin.AdminOrganizationService;
 import com.soms.backend.service.DemoDataService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,9 +20,17 @@ import java.util.Map;
 @RequestMapping("/api/member")
 public class MemberController {
     private final DemoDataService demoDataService;
+    private final AdminEventService adminEventService;
+    private final AdminOrganizationService adminOrganizationService;
 
-    public MemberController(DemoDataService demoDataService) {
+    public MemberController(
+            DemoDataService demoDataService,
+            AdminEventService adminEventService,
+            AdminOrganizationService adminOrganizationService
+    ) {
         this.demoDataService = demoDataService;
+        this.adminEventService = adminEventService;
+        this.adminOrganizationService = adminOrganizationService;
     }
 
     @GetMapping("/dashboard")
@@ -30,20 +40,17 @@ public class MemberController {
 
     @GetMapping("/organizations")
     public List<Organization> organizations() {
-        return demoDataService.memberOrganizations();
+        return adminOrganizationService.findAll();
     }
 
     @GetMapping("/events")
     public List<Event> events() {
-        return demoDataService.memberEvents();
+        return adminEventService.findAll();
     }
 
     @GetMapping("/events/{id}")
     public Event event(@PathVariable String id) {
-        return demoDataService.memberEvents().stream()
-                .filter(event -> event.id().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Event not found"));
+        return adminEventService.findById(id);
     }
 
     @GetMapping("/attendance")

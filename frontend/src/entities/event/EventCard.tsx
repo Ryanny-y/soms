@@ -1,4 +1,5 @@
 import { CalendarDays, Clock, MapPin, Users } from 'lucide-react'
+import { backendAssetUrl } from '../../lib/apiClient'
 import { shortDate, truncate } from '../../lib/format'
 import { Badge } from '../../shared/ui/Badge'
 import type { EventItem } from '../soms/types'
@@ -7,12 +8,12 @@ export function EventCard({ event, onOpen }: { event: EventItem; onOpen: () => v
   return (
     <button className="overflow-hidden rounded-xl bg-white text-left shadow-sm shadow-slate-950/10" onClick={onOpen} type="button">
       <div className="relative">
-        <img className="h-52 w-full object-cover" alt="" src={event.bannerUrl} />
+        <img className="h-52 w-full object-cover" alt="" src={backendAssetUrl(event.bannerUrl)} />
         <Badge className="absolute left-3 top-3 bg-white">{titleCase(event.status)}</Badge>
       </div>
       <div className="grid gap-3 p-4">
         <div className="flex items-center gap-2 text-sm font-bold text-soms-blue-dark">
-          <img className="size-6 rounded-full object-cover" alt="" src={event.organizationLogoUrl} />
+          <img className="size-6 rounded-full object-cover" alt="" src={backendAssetUrl(event.organizationLogoUrl)} />
           {event.organizationAbbreviation}
         </div>
         <div>

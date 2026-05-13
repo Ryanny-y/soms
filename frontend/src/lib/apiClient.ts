@@ -21,7 +21,7 @@ export async function apiClient<T>(path: string, options: RequestInit = {}): Pro
 }
 
 export function backendAssetUrl(path: string) {
-  if (!path || path.startsWith('http')) {
+  if (!path || path.startsWith('http') || !path.startsWith('/uploads/')) {
     return path
   }
   return `${API_ORIGIN}${path}`
