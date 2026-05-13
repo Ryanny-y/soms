@@ -65,6 +65,19 @@ export type AttendanceRanking = {
   averagePerEvent: number
 }
 
+export type AttendanceStatus = 'present' | 'absent'
+
+export type AttendanceRosterItem = {
+  userId: string
+  fullName: string
+  email: string
+  studentId?: string
+  program?: string
+  yearLevel?: number
+  status: AttendanceStatus
+  checkedInAt?: string
+}
+
 export type DashboardSummary = {
   organizations: number
   totalEvents: number

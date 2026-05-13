@@ -1,7 +1,10 @@
 package com.soms.backend.admin;
 
 import com.soms.backend.domain.Records.Activity;
+import com.soms.backend.domain.Records.AttendanceBatchRequest;
 import com.soms.backend.domain.Records.AttendanceRanking;
+import com.soms.backend.domain.Records.AttendanceRosterItem;
+import com.soms.backend.domain.Records.AttendanceStatusRequest;
 import com.soms.backend.domain.Records.Event;
 import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.EventStatus;
@@ -31,6 +34,7 @@ public class AdminController {
     private final AdminOrganizationService adminOrganizationService;
     private final AdminEventService adminEventService;
     private final AttendanceAnalyticsService attendanceAnalyticsService;
+    private final AttendanceRecordingService attendanceRecordingService;
     private final UploadStorageService uploadStorageService;
 
     public AdminController(
@@ -39,6 +43,7 @@ public class AdminController {
             AdminOrganizationService adminOrganizationService,
             AdminEventService adminEventService,
             AttendanceAnalyticsService attendanceAnalyticsService,
+            AttendanceRecordingService attendanceRecordingService,
             UploadStorageService uploadStorageService
     ) {
         this.demoDataService = demoDataService;
@@ -46,6 +51,7 @@ public class AdminController {
         this.adminOrganizationService = adminOrganizationService;
         this.adminEventService = adminEventService;
         this.attendanceAnalyticsService = attendanceAnalyticsService;
+        this.attendanceRecordingService = attendanceRecordingService;
         this.uploadStorageService = uploadStorageService;
     }
 
@@ -206,6 +212,28 @@ public class AdminController {
     @GetMapping("/attendance/organizations/{organizationId}/events")
     public List<Event> attendanceEvents(@PathVariable String organizationId) {
         return attendanceAnalyticsService.eventsByOrganization(organizationId);
+    }
+
+    @GetMapping("/attendance/events/{eventId}/roster")
+    public List<AttendanceRosterItem> attendanceRoster(@PathVariable String eventId) {
+        return attendanceRecordingService.roster(eventId);
+    }
+
+    @PutMapping("/attendance/events/{eventId}/users/{userId}")
+    public AttendanceRosterItem markAttendance(
+            @PathVariable String eventId,
+            @PathVariable String userId,
+            @RequestBody AttendanceStatusRequest request
+    ) {
+        return attendanceRecordingService.mark(eventId, userId, request);
+    }
+
+    @PutMapping("/attendance/events/{eventId}/roster")
+    public List<AttendanceRosterItem> markAttendanceBatch(
+            @PathVariable String eventId,
+            @RequestBody AttendanceBatchRequest request
+    ) {
+        return attendanceRecordingService.markBatch(eventId, request);
     }
 
     @GetMapping("/audit-logs")

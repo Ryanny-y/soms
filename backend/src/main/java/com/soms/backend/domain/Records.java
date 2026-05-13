@@ -67,4 +67,25 @@ public final class Records {
             int averagePerEvent
     ) {
     }
+
+    public record AttendanceRosterItem(
+            String userId,
+            String fullName,
+            String email,
+            String studentId,
+            String program,
+            Integer yearLevel,
+            String status,
+            String checkedInAt
+    ) {
+    }
+
+    public record AttendanceStatusRequest(String status) {
+    }
+
+    public record AttendanceBatchRequest(java.util.List<AttendanceUserStatus> records) {
+    }
+
+    public record AttendanceUserStatus(String userId, String status) {
+    }
 }
