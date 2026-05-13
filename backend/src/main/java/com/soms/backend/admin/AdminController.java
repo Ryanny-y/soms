@@ -22,14 +22,16 @@ import java.util.Map;
 @RequestMapping("/api/admin")
 public class AdminController {
     private final DemoDataService demoDataService;
+    private final AdminDashboardService adminDashboardService;
 
-    public AdminController(DemoDataService demoDataService) {
+    public AdminController(DemoDataService demoDataService, AdminDashboardService adminDashboardService) {
         this.demoDataService = demoDataService;
+        this.adminDashboardService = adminDashboardService;
     }
 
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard() {
-        return demoDataService.dashboard(UserRole.ADMIN);
+        return adminDashboardService.dashboard();
     }
 
     @GetMapping("/organizations")

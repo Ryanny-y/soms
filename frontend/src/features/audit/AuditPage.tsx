@@ -1,5 +1,6 @@
 import { Bell } from 'lucide-react'
 import { useAuth } from '../../app/auth/authContext'
+import { activities } from '../../data/demoData'
 import { ActivityFeed } from '../../shared/components/ActivityFeed'
 import { Panel } from '../../shared/components/Panel'
 import { PageHeader } from '../../shared/ui/PageHeader'
@@ -14,7 +15,7 @@ export function AuditPage() {
         subtitle="Review recent system activity and account events."
       />
       <Panel icon={Bell} title="Recent Activity">
-        <ActivityFeed />
+        <ActivityFeed activities={activities} />
       </Panel>
     </div>
   )

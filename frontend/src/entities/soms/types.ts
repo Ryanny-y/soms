@@ -64,3 +64,17 @@ export type AttendanceRanking = {
   uniqueAttendees: number
   averagePerEvent: number
 }
+
+export type DashboardSummary = {
+  organizations: number
+  totalEvents: number
+  activeMembers: number
+  ongoingEvents: number
+}
+
+export type DashboardData = {
+  summary: DashboardSummary
+  topOrganizations: Organization[]
+  upcomingEvents: EventItem[]
+  activity: Activity[]
+}

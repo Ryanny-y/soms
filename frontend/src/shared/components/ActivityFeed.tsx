@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react'
-import { activities } from '../../data/demoData'
+import type { Activity } from '../../entities/soms/types'
 
-export function ActivityFeed() {
+export function ActivityFeed({ activities }: { activities: Activity[] }) {
   return (
     <div className="mt-4 grid gap-4">
       {activities.map((activity) => (
