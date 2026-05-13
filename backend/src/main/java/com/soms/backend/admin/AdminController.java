@@ -30,6 +30,7 @@ public class AdminController {
     private final AdminDashboardService adminDashboardService;
     private final AdminOrganizationService adminOrganizationService;
     private final AdminEventService adminEventService;
+    private final AttendanceAnalyticsService attendanceAnalyticsService;
     private final UploadStorageService uploadStorageService;
 
     public AdminController(
@@ -37,12 +38,14 @@ public class AdminController {
             AdminDashboardService adminDashboardService,
             AdminOrganizationService adminOrganizationService,
             AdminEventService adminEventService,
+            AttendanceAnalyticsService attendanceAnalyticsService,
             UploadStorageService uploadStorageService
     ) {
         this.demoDataService = demoDataService;
         this.adminDashboardService = adminDashboardService;
         this.adminOrganizationService = adminOrganizationService;
         this.adminEventService = adminEventService;
+        this.attendanceAnalyticsService = attendanceAnalyticsService;
         this.uploadStorageService = uploadStorageService;
     }
 
@@ -197,14 +200,12 @@ public class AdminController {
 
     @GetMapping("/attendance/organizations")
     public List<AttendanceRanking> attendanceOrganizations() {
-        return demoDataService.attendanceRankings();
+        return attendanceAnalyticsService.organizationRankings();
     }
 
     @GetMapping("/attendance/organizations/{organizationId}/events")
     public List<Event> attendanceEvents(@PathVariable String organizationId) {
-        return demoDataService.events().stream()
-                .filter(event -> event.organizationId().equals(organizationId))
-                .toList();
+        return attendanceAnalyticsService.eventsByOrganization(organizationId);
     }
 
     @GetMapping("/audit-logs")

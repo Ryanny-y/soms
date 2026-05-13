@@ -7,6 +7,7 @@ import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.UserRole;
 import com.soms.backend.admin.AdminEventService;
 import com.soms.backend.admin.AdminOrganizationService;
+import com.soms.backend.admin.AttendanceAnalyticsService;
 import com.soms.backend.service.DemoDataService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,15 +23,18 @@ public class MemberController {
     private final DemoDataService demoDataService;
     private final AdminEventService adminEventService;
     private final AdminOrganizationService adminOrganizationService;
+    private final AttendanceAnalyticsService attendanceAnalyticsService;
 
     public MemberController(
             DemoDataService demoDataService,
             AdminEventService adminEventService,
-            AdminOrganizationService adminOrganizationService
+            AdminOrganizationService adminOrganizationService,
+            AttendanceAnalyticsService attendanceAnalyticsService
     ) {
         this.demoDataService = demoDataService;
         this.adminEventService = adminEventService;
         this.adminOrganizationService = adminOrganizationService;
+        this.attendanceAnalyticsService = attendanceAnalyticsService;
     }
 
     @GetMapping("/dashboard")
@@ -55,7 +59,7 @@ public class MemberController {
 
     @GetMapping("/attendance")
     public List<AttendanceRanking> attendance() {
-        return demoDataService.attendanceRankings();
+        return attendanceAnalyticsService.organizationRankings();
     }
 
     @GetMapping("/portal")
