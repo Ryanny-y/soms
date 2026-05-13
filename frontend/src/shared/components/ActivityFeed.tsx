@@ -1,0 +1,19 @@
+import { activities } from '../../data/demoData'
+
+export function ActivityFeed() {
+  return (
+    <div className="mt-4 grid gap-4">
+      {activities.map((activity) => (
+        <article className="flex items-start gap-3" key={activity.id}>
+          <span className="grid size-7 place-items-center rounded-full border-2 border-slate-200 text-sm font-black text-soms-blue">
+            i
+          </span>
+          <div>
+            <strong className="text-sm">{activity.message}</strong>
+            <p className="mt-0.5 text-xs text-slate-600">{activity.timeAgo}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}

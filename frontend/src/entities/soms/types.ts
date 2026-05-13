@@ -1,0 +1,66 @@
+export type Role = 'ADMIN' | 'MEMBER'
+
+export type User = {
+  id: string
+  fullName: string
+  email: string
+  studentId?: string
+  role: Role
+  program?: string
+  yearLevel?: number
+  isActive: boolean
+}
+
+export type Organization = {
+  id: string
+  name: string
+  abbreviation: string
+  description: string
+  logoUrl: string
+  category: string
+  academicProgram?: string
+  facultyAdviser?: string
+  facultyContact?: string
+  mission?: string
+  vision?: string
+  totalMembers: number
+  activeMembers: number
+}
+
+export type EventStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED'
+
+export type EventItem = {
+  id: string
+  organizationId: string
+  organizationName: string
+  organizationAbbreviation: string
+  organizationLogoUrl: string
+  title: string
+  subtitle: string
+  description: string
+  eventDate: string
+  startTime: string
+  endTime: string
+  venue: string
+  status: EventStatus
+  maxParticipants: number
+  registeredCount: number
+  attendanceCount: number
+  bannerUrl: string
+  membersOnly: boolean
+}
+
+export type Activity = {
+  id: string
+  message: string
+  timeAgo: string
+}
+
+export type AttendanceRanking = {
+  organization: Organization
+  rank: number
+  attendanceRate: number
+  totalEvents: number
+  uniqueAttendees: number
+  averagePerEvent: number
+}

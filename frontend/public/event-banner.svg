@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-label="Event banner">
+  <rect width="900" height="420" fill="#e56b12"/>
+  <circle cx="780" cy="100" r="160" fill="#0b68a8" opacity=".9"/>
+  <circle cx="80" cy="350" r="150" fill="#0b68a8" opacity=".65"/>
+  <g fill="#0a4ea3" opacity=".55">
+    <rect x="95" y="60" width="44" height="44" rx="10" transform="rotate(-16 95 60)"/>
+    <rect x="200" y="320" width="60" height="60" rx="14" transform="rotate(22 200 320)"/>
+    <rect x="660" y="295" width="52" height="52" rx="12" transform="rotate(-10 660 295)"/>
+    <rect x="760" y="235" width="38" height="38" rx="8" transform="rotate(18 760 235)"/>
+  </g>
+  <text x="80" y="190" fill="#fff" font-family="Arial, sans-serif" font-size="72" font-weight="800" stroke="#0a4ea3" stroke-width="8" paint-order="stroke">
+    IT'S ALWAYS
+  </text>
+  <text x="125" y="270" fill="#fff" font-family="Arial, sans-serif" font-size="84" font-weight="900" stroke="#0a4ea3" stroke-width="8" paint-order="stroke">
+    DAY ONE!
+  </text>
+  <g transform="translate(635 72)">
+    <circle cx="105" cy="105" r="88" fill="#f7d49b"/>
+    <circle cx="75" cy="94" r="31" fill="#0c6da8" stroke="#fd8a1b" stroke-width="15"/>
+    <circle cx="140" cy="94" r="31" fill="#0c6da8" stroke="#fd8a1b" stroke-width="15"/>
+    <path d="M92 140c15 16 35 16 50 0" fill="none" stroke="#744215" stroke-width="8" stroke-linecap="round"/>
+    <path d="M70 205h105l-18 145H88z" fill="#f28b1d"/>
+    <rect x="88" y="230" width="70" height="60" rx="8" fill="#fff" opacity=".9"/>
+    <text x="103" y="258" font-family="Arial" font-size="14" font-weight="700" fill="#5d3512">Cloud</text>
+    <text x="106" y="276" font-family="Arial" font-size="14" font-weight="700" fill="#5d3512">Club</text>
+  </g>
+</svg>
