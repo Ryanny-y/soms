@@ -1,6 +1,7 @@
+import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '../lib/cn'
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'success' | 'soft' | 'ghost'
 }
 

@@ -1,11 +1,13 @@
+import type { ComponentType } from 'react'
+import { ArrowRight, BarChart3, Building2, CalendarDays, History, IdCard, Link, School } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../app/auth/authContext'
 import { events, memberOrganizationIds, organizations } from '../../data/demoData'
 import { OrganizationMini } from '../../entities/organization/OrganizationMini'
 import { initials } from '../../lib/format'
-import { useAuth } from '../../app/auth/authContext'
+import { Panel } from '../../shared/components/Panel'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { Metric } from '../../shared/ui/Metric'
-import { Panel } from '../../shared/components/Panel'
 
 export function StudentPortalPage() {
   const { user } = useAuth()
@@ -21,14 +23,16 @@ export function StudentPortalPage() {
   return (
     <div className="grid gap-6">
       <section className="flex min-h-32 items-center gap-5 rounded-xl bg-gradient-to-r from-soms-blue to-soms-blue-dark p-6 text-white max-md:flex-col max-md:items-start">
-        <div className="relative grid size-20 place-items-center rounded-xl bg-white/15 text-4xl font-black shadow-inner shadow-white/20">
+        <div className="relative grid size-20 place-items-center rounded-xl bg-white/15 text-4xl font-bold shadow-inner shadow-white/20">
           {initials(user.fullName).slice(0, 1)}
-          <span className="absolute -bottom-2 -right-2 rounded-full bg-teal-700 px-3 py-1 text-[9px] uppercase">Active</span>
+          <span className="absolute -bottom-2 -right-2 rounded-full bg-teal-700 px-3 py-1 text-[9px] font-bold uppercase">Active</span>
         </div>
         <div>
-          <h1 className="text-3xl font-black">{user.fullName}</h1>
-          <p className="mt-1 text-white/90">
-            ▣ {user.studentId} &nbsp; ◈ {user.program} &nbsp; □ Year {user.yearLevel}
+          <h1 className="text-3xl font-bold">{user.fullName}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/90">
+            <span className="inline-flex items-center gap-1.5"><IdCard className="size-4" /> {user.studentId}</span>
+            <span className="inline-flex items-center gap-1.5"><School className="size-4" /> {user.program}</span>
+            <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" /> Year {user.yearLevel}</span>
           </p>
         </div>
         <div className="ml-auto grid grid-cols-2 gap-3 max-md:ml-0">
@@ -36,14 +40,15 @@ export function StudentPortalPage() {
           <Metric label="Events" value={upcomingEvents.length} />
         </div>
       </section>
+
       <section className="grid grid-cols-[1.35fr_1.15fr_0.85fr] gap-6 max-xl:grid-cols-2 max-lg:grid-cols-1">
         <Panel
           action={
-            <button className="font-black text-soms-blue" onClick={() => navigate('/member/organizations')} type="button">
-              View All →
+            <button className="inline-flex items-center gap-2 font-bold text-soms-blue" onClick={() => navigate('/member/organizations')} type="button">
+              View All <ArrowRight className="size-4" />
             </button>
           }
-          icon="▦"
+          icon={Building2}
           title="My Organizations"
         >
           <div className="mt-4 grid gap-4">
@@ -52,19 +57,24 @@ export function StudentPortalPage() {
             ))}
           </div>
         </Panel>
-        <Panel icon="▣" title="Upcoming Events">
+
+        <Panel icon={CalendarDays} title="Upcoming Events">
           <EmptyState hint="Check back later" message="No upcoming events" />
         </Panel>
+
         <div className="grid gap-6">
-          <Panel icon="↻" title="Recent Activity">
+          <Panel icon={History} title="Recent Activity">
             <EmptyState message="No recent activity" />
           </Panel>
           <section className="rounded-xl bg-slate-900 p-6 text-white">
-            <h3 className="font-black">Quick Links</h3>
+            <h3 className="flex items-center gap-2 font-bold">
+              <Link className="size-4" />
+              Quick Links
+            </h3>
             <div className="mt-4 grid gap-3">
-              <QuickLink label="▦ Organizations" to="/member/organizations" />
-              <QuickLink label="▣ Events" to="/member/events" />
-              <QuickLink label="▥ Analytics" to="/member/attendance" />
+              <QuickLink icon={Building2} label="Organizations" to="/member/organizations" />
+              <QuickLink icon={CalendarDays} label="Events" to="/member/events" />
+              <QuickLink icon={BarChart3} label="Analytics" to="/member/attendance" />
             </div>
           </section>
         </div>
@@ -73,10 +83,12 @@ export function StudentPortalPage() {
   )
 }
 
-function QuickLink({ label, to }: { label: string; to: string }) {
+function QuickLink({ icon: Icon, label, to }: { icon: ComponentType<{ className?: string }>; label: string; to: string }) {
   const navigate = useNavigate()
+
   return (
-    <button className="min-h-11 rounded-lg bg-slate-700 px-4 text-left font-black" onClick={() => navigate(to)} type="button">
+    <button className="flex min-h-11 items-center gap-3 rounded-lg bg-slate-700 px-4 text-left font-bold" onClick={() => navigate(to)} type="button">
+      <Icon className="size-5" />
       {label}
     </button>
   )

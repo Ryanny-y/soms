@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react'
 import { useAuth } from '../../app/auth/authContext'
 import { ActivityFeed } from '../../shared/components/ActivityFeed'
 import { Panel } from '../../shared/components/Panel'
@@ -12,7 +13,7 @@ export function AuditPage() {
         title={user?.role === 'ADMIN' ? 'Audit Logs' : 'My Activity'}
         subtitle="Review recent system activity and account events."
       />
-      <Panel icon="⌁" title="Recent Activity">
+      <Panel icon={Bell} title="Recent Activity">
         <ActivityFeed />
       </Panel>
     </div>
