@@ -27,6 +27,33 @@ export type Organization = {
   activeMembers: number
 }
 
+export type UserSummary = {
+  id: string
+  fullName: string
+  email: string
+  studentId?: string
+  program?: string
+  yearLevel?: number
+}
+
+export type MembershipStatus = 'pending' | 'active' | 'rejected'
+
+export type MembershipRequest = {
+  id: string
+  organization: Organization
+  user: UserSummary
+  status: MembershipStatus
+  requestMessage?: string
+  reviewNote?: string
+  createdAt?: string
+  reviewedAt?: string
+}
+
+export type OrganizationDiscoveryItem = {
+  organization: Organization
+  membershipStatus?: MembershipStatus
+}
+
 export type EventStatus = 'UPCOMING' | 'ONGOING' | 'COMPLETED' | 'CANCELLED'
 
 export type EventItem = {

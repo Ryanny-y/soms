@@ -33,6 +33,40 @@ public final class Records {
     ) {
     }
 
+    public record UserSummary(
+            String id,
+            String fullName,
+            String email,
+            String studentId,
+            String program,
+            Integer yearLevel
+    ) {
+    }
+
+    public record MembershipRequest(
+            String id,
+            Organization organization,
+            UserSummary user,
+            String status,
+            String requestMessage,
+            String reviewNote,
+            String createdAt,
+            String reviewedAt
+    ) {
+    }
+
+    public record OrganizationDiscoveryItem(
+            Organization organization,
+            String membershipStatus
+    ) {
+    }
+
+    public record JoinRequest(String message) {
+    }
+
+    public record ReviewRequest(String note) {
+    }
+
     public record Event(
             String id,
             String organizationId,

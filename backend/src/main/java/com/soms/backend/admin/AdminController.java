@@ -6,9 +6,14 @@ import com.soms.backend.domain.Records.AttendanceRosterItem;
 import com.soms.backend.domain.Records.AttendanceStatusRequest;
 import com.soms.backend.domain.Records.AuditLog;
 import com.soms.backend.domain.Records.Event;
+import com.soms.backend.domain.Records.MembershipRequest;
 import com.soms.backend.domain.Records.Organization;
+import com.soms.backend.domain.Records.ReviewRequest;
+import com.soms.backend.domain.Records.UserSummary;
 import com.soms.backend.domain.EventStatus;
 import jakarta.servlet.http.HttpServletRequest;
+import com.soms.backend.dashboard.DashboardService;
+import com.soms.backend.member.MembershipRequestService;
 import com.soms.backend.upload.UploadStorageService;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
@@ -30,35 +35,38 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
-    private final AdminDashboardService adminDashboardService;
+    private final DashboardService dashboardService;
     private final AdminOrganizationService adminOrganizationService;
     private final AdminEventService adminEventService;
     private final AttendanceAnalyticsService attendanceAnalyticsService;
     private final AttendanceRecordingService attendanceRecordingService;
     private final AuditLogService auditLogService;
+    private final MembershipRequestService membershipRequestService;
     private final UploadStorageService uploadStorageService;
 
     public AdminController(
-            AdminDashboardService adminDashboardService,
+            DashboardService dashboardService,
             AdminOrganizationService adminOrganizationService,
             AdminEventService adminEventService,
             AttendanceAnalyticsService attendanceAnalyticsService,
             AttendanceRecordingService attendanceRecordingService,
             AuditLogService auditLogService,
+            MembershipRequestService membershipRequestService,
             UploadStorageService uploadStorageService
     ) {
-        this.adminDashboardService = adminDashboardService;
+        this.dashboardService = dashboardService;
         this.adminOrganizationService = adminOrganizationService;
         this.adminEventService = adminEventService;
         this.attendanceAnalyticsService = attendanceAnalyticsService;
         this.attendanceRecordingService = attendanceRecordingService;
         this.auditLogService = auditLogService;
+        this.membershipRequestService = membershipRequestService;
         this.uploadStorageService = uploadStorageService;
     }
 
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard() {
-        return adminDashboardService.dashboard();
+        return dashboardService.dashboard();
     }
 
     @GetMapping("/organizations")
@@ -143,6 +151,42 @@ public class AdminController {
         }
         auditLogService.record(authentication, "delete", "organization", organization.id(), organization.name(), request);
         return Map.of("status", "deleted", "id", id);
+    }
+
+    @GetMapping("/organizations/{id}/membership-requests")
+    public List<MembershipRequest> membershipRequests(@PathVariable String id, @RequestParam(defaultValue = "pending") String status) {
+        return membershipRequestService.requestsForOrganization(id, status);
+    }
+
+    @GetMapping("/organizations/{id}/members")
+    public List<UserSummary> organizationMembers(@PathVariable String id) {
+        return membershipRequestService.activeMembersForOrganization(id);
+    }
+
+    @PostMapping("/organizations/{organizationId}/membership-requests/{requestId}/approve")
+    public MembershipRequest approveMembershipRequest(
+            @PathVariable String organizationId,
+            @PathVariable String requestId,
+            @RequestBody(required = false) ReviewRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        MembershipRequest approved = membershipRequestService.approve(organizationId, requestId, authentication.getName(), request);
+        auditLogService.record(authentication, "membership_approve", "organization", organizationId, approved.user().fullName(), httpRequest);
+        return approved;
+    }
+
+    @PostMapping("/organizations/{organizationId}/membership-requests/{requestId}/reject")
+    public MembershipRequest rejectMembershipRequest(
+            @PathVariable String organizationId,
+            @PathVariable String requestId,
+            @RequestBody(required = false) ReviewRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        MembershipRequest rejected = membershipRequestService.reject(organizationId, requestId, authentication.getName(), request);
+        auditLogService.record(authentication, "membership_reject", "organization", organizationId, rejected.user().fullName(), httpRequest);
+        return rejected;
     }
 
     @GetMapping("/events")

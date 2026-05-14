@@ -3,6 +3,8 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  Check,
+  Clock3,
   Edit,
   FileText,
   Flag,
@@ -13,13 +15,15 @@ import {
   Shield,
   Trash2,
   User,
+  UserCheck,
   Users,
+  X,
 } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../../app/auth/authContext'
-import type { Organization } from '../../entities/soms/types'
+import type { MembershipRequest, Organization, UserSummary } from '../../entities/soms/types'
 import { apiClient, backendAssetUrl } from '../../lib/apiClient'
 import { cn } from '../../shared/lib/cn'
 import { Badge } from '../../shared/ui/Badge'
@@ -47,27 +51,72 @@ export function OrganizationDetailsPage() {
   const [organization, setOrganization] = useState<Organization | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('information')
   const [loading, setLoading] = useState(true)
+  const [requestsLoading, setRequestsLoading] = useState(false)
+  const [membersLoading, setMembersLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [requestsError, setRequestsError] = useState<string | null>(null)
+  const [membersError, setMembersError] = useState<string | null>(null)
+  const [membershipRequests, setMembershipRequests] = useState<MembershipRequest[]>([])
+  const [activeMembers, setActiveMembers] = useState<UserSummary[]>([])
   const [editOpen, setEditOpen] = useState(false)
 
   const loadOrganization = useCallback(async () => {
-    if (!id) {
+    if (!id || !user) {
       return
     }
     setLoading(true)
     setError(null)
     try {
-      setOrganization(await apiClient<Organization>(`/admin/organizations/${id}`))
+      const basePath = user.role === 'ADMIN' ? '/admin' : '/member'
+      setOrganization(await apiClient<Organization>(`${basePath}/organizations/${id}`))
     } catch {
       setError('Unable to load this organization.')
     } finally {
       setLoading(false)
     }
-  }, [id])
+  }, [id, user])
 
   useEffect(() => {
     void loadOrganization()
   }, [loadOrganization])
+
+  const loadMembershipRequests = useCallback(async () => {
+    if (!id || user?.role !== 'ADMIN') {
+      return
+    }
+    setRequestsLoading(true)
+    setRequestsError(null)
+    try {
+      setMembershipRequests(await apiClient<MembershipRequest[]>(`/admin/organizations/${id}/membership-requests?status=pending`))
+    } catch {
+      setRequestsError('Unable to load membership requests.')
+    } finally {
+      setRequestsLoading(false)
+    }
+  }, [id, user])
+
+  useEffect(() => {
+    void loadMembershipRequests()
+  }, [loadMembershipRequests])
+
+  const loadActiveMembers = useCallback(async () => {
+    if (!id || user?.role !== 'ADMIN') {
+      return
+    }
+    setMembersLoading(true)
+    setMembersError(null)
+    try {
+      setActiveMembers(await apiClient<UserSummary[]>(`/admin/organizations/${id}/members`))
+    } catch {
+      setMembersError('Unable to load active members.')
+    } finally {
+      setMembersLoading(false)
+    }
+  }, [id, user])
+
+  useEffect(() => {
+    void loadActiveMembers()
+  }, [loadActiveMembers])
 
   const inactiveMembers = useMemo(() => {
     if (!organization) {
@@ -79,6 +128,9 @@ export function OrganizationDetailsPage() {
   if (!user) {
     return null
   }
+
+  const visibleTabs = user.role === 'ADMIN' ? tabs : tabs.filter((tab) => tab.key !== 'settings')
+  const organizationsPath = `/${user.role === 'ADMIN' ? 'admin' : 'member'}/organizations`
 
   async function updateOrganization(nextOrganization: Organization) {
     if (!organization) {
@@ -116,6 +168,19 @@ export function OrganizationDetailsPage() {
     navigate('/admin/organizations')
   }
 
+  async function reviewMembershipRequest(requestId: string, action: 'approve' | 'reject') {
+    if (!organization) {
+      return
+    }
+    await apiClient<MembershipRequest>(`/admin/organizations/${organization.id}/membership-requests/${requestId}/${action}`, {
+      method: 'POST',
+      body: JSON.stringify({ note: '' }),
+    })
+    setMembershipRequests((current) => current.filter((request) => request.id !== requestId))
+    await loadOrganization()
+    await loadActiveMembers()
+  }
+
   return (
     <div className="grid gap-6">
       <PageHeader
@@ -123,7 +188,7 @@ export function OrganizationDetailsPage() {
         subtitle="Manage organization profile, track membership, and monitor engagement metrics."
         actions={
           <>
-            <Button onClick={() => navigate('/admin/organizations')} type="button">
+            <Button onClick={() => navigate(organizationsPath)} type="button">
               <ArrowLeft className="size-4" />
               Back to List
             </Button>
@@ -150,22 +215,24 @@ export function OrganizationDetailsPage() {
                 </div>
               </div>
             </div>
-            <Button onClick={() => setEditOpen(true)} type="button">
-              <Edit className="size-4" />
-              Edit
-            </Button>
+            {user.role === 'ADMIN' ? (
+              <Button onClick={() => setEditOpen(true)} type="button">
+                <Edit className="size-4" />
+                Edit
+              </Button>
+            ) : null}
           </Card>
 
           <div className="px-4 text-slate-900">
             <p>
-              Welcome back, <strong className="text-soms-blue-dark">{user.fullName.split(' ')[0]}</strong>. You are managing this organization.
+              Welcome back, <strong className="text-soms-blue-dark">{user.fullName.split(' ')[0]}</strong>. You are viewing this organization.
             </p>
-            <p className="mt-1 text-sm">Permissions: All permissions (Admin)</p>
+            <p className="mt-1 text-sm">Permissions: {user.role === 'ADMIN' ? 'All permissions (Admin)' : 'Member access'}</p>
           </div>
 
           <Card className="overflow-hidden">
             <div className="grid grid-cols-5 bg-soms-blue text-white max-lg:grid-cols-2 max-sm:grid-cols-1">
-              {tabs.map(({ key, label, icon: Icon }) => (
+              {visibleTabs.map(({ key, label, icon: Icon }) => (
                 <button
                   className={cn(
                     'flex min-h-14 items-center justify-center gap-2 px-4 text-sm font-bold transition hover:bg-soms-blue-dark',
@@ -184,9 +251,21 @@ export function OrganizationDetailsPage() {
             <div className="p-6">
               {activeTab === 'information' ? <InformationTab organization={organization} /> : null}
               {activeTab === 'analytics' ? <AnalyticsTab activeMembers={organization.activeMembers} inactiveMembers={inactiveMembers} totalMembers={organization.totalMembers} /> : null}
-              {activeTab === 'members' ? <MembersTab /> : null}
+              {activeTab === 'members' ? (
+                <MembersTab
+                  isAdmin={user.role === 'ADMIN'}
+                  activeMembers={activeMembers}
+                  membersError={membersError}
+                  membersLoading={membersLoading}
+                  loading={requestsLoading}
+                  onApprove={(requestId) => reviewMembershipRequest(requestId, 'approve')}
+                  onReject={(requestId) => reviewMembershipRequest(requestId, 'reject')}
+                  requests={membershipRequests}
+                  requestsError={requestsError}
+                />
+              ) : null}
               {activeTab === 'events' ? <EventsTab /> : null}
-              {activeTab === 'settings' ? (
+              {user.role === 'ADMIN' && activeTab === 'settings' ? (
                 <SettingsTab organization={organization} onDelete={deleteOrganization} onSubmit={updateOrganization} />
               ) : null}
             </div>
@@ -276,21 +355,128 @@ function AnalyticsTab({
   )
 }
 
-function MembersTab() {
+function MembersTab({
+  activeMembers,
+  isAdmin,
+  membersError,
+  membersLoading,
+  loading,
+  onApprove,
+  onReject,
+  requests,
+  requestsError,
+}: {
+  activeMembers: UserSummary[]
+  isAdmin: boolean
+  membersError: string | null
+  membersLoading: boolean
+  loading: boolean
+  onApprove: (requestId: string) => Promise<void>
+  onReject: (requestId: string) => Promise<void>
+  requests: MembershipRequest[]
+  requestsError: string | null
+}) {
+  const [reviewingId, setReviewingId] = useState<string | null>(null)
+
+  async function review(requestId: string, action: 'approve' | 'reject') {
+    setReviewingId(requestId)
+    try {
+      if (action === 'approve') {
+        await onApprove(requestId)
+      } else {
+        await onReject(requestId)
+      }
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-8">
       <div className="flex items-center justify-between gap-4">
         <div>
           <SectionTitle icon={Users} title="Organization Members" />
-          <p className="mt-1 text-sm text-slate-600">Member roster management will connect here once member endpoints are ready.</p>
+          <p className="mt-1 text-sm text-slate-600">
+            {isAdmin ? 'View active members and review students waiting to join this organization.' : 'Member roster management will connect here once member endpoints are ready.'}
+          </p>
         </div>
-        <Button type="button">
-          <Users className="size-4" />
-          Add Member
-        </Button>
       </div>
-      <EmptyState message="No member roster endpoint connected yet" />
+      {!isAdmin ? <EmptyState message="No member roster endpoint connected yet" /> : null}
+      {isAdmin ? (
+        <section className="grid gap-4">
+          <SectionTitle icon={UserCheck} title="Active Members" />
+          {membersLoading ? <EmptyState message="Loading active members..." /> : null}
+          {membersError ? <EmptyState message={membersError} /> : null}
+          {!membersLoading && !membersError && activeMembers.length === 0 ? <EmptyState message="No active members yet" /> : null}
+          {!membersLoading && !membersError && activeMembers.length > 0 ? (
+            <div className="grid gap-3">
+              {activeMembers.map((member) => (
+                <MemberRow key={member.id} member={member} />
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+      {isAdmin ? <Divider /> : null}
+      {isAdmin ? (
+        <section className="grid gap-4">
+          <SectionTitle icon={Clock3} title="Pending Membership Requests" />
+          <p className="text-sm text-slate-600">Approve or reject students waiting to join.</p>
+        </section>
+      ) : null}
+      {isAdmin && loading ? <EmptyState message="Loading membership requests..." /> : null}
+      {isAdmin && requestsError ? <EmptyState message={requestsError} /> : null}
+      {isAdmin && !loading && !requestsError && requests.length === 0 ? <EmptyState message="No pending membership requests" /> : null}
+      {isAdmin && !loading && !requestsError && requests.length > 0 ? (
+        <div className="grid gap-3">
+          {requests.map((request) => (
+            <article className="flex items-center justify-between gap-4 rounded-xl border border-soms-border bg-white p-4 max-lg:flex-col max-lg:items-start" key={request.id}>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-soms-soft text-soms-blue">
+                  <UserCheck className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <strong className="block truncate text-soms-blue-dark">{request.user.fullName}</strong>
+                  <p className="text-sm text-slate-600">
+                    {request.user.studentId || request.user.email}
+                    {request.user.program ? ` | ${request.user.program}` : ''}
+                  </p>
+                  {request.requestMessage ? <p className="mt-2 text-sm text-slate-700">{request.requestMessage}</p> : null}
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button disabled={reviewingId === request.id} onClick={() => review(request.id, 'approve')} type="button" variant="success">
+                  <Check className="size-4" />
+                  Approve
+                </Button>
+                <Button className="bg-red-600 text-white hover:bg-red-500" disabled={reviewingId === request.id} onClick={() => review(request.id, 'reject')} type="button">
+                  <X className="size-4" />
+                  Reject
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : null}
     </div>
+  )
+}
+
+function MemberRow({ member }: { member: UserSummary }) {
+  return (
+    <article className="flex items-center gap-3 rounded-xl border border-soms-border bg-white p-4">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+        <UserCheck className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <strong className="block truncate text-soms-blue-dark">{member.fullName}</strong>
+        <p className="text-sm text-slate-600">
+          {member.studentId || member.email}
+          {member.program ? ` | ${member.program}` : ''}
+          {member.yearLevel ? ` | Year ${member.yearLevel}` : ''}
+        </p>
+      </div>
+    </article>
   )
 }
 
