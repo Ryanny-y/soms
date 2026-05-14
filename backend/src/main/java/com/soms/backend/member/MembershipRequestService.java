@@ -143,6 +143,47 @@ public class MembershipRequestService {
     }
 
     @Transactional
+    public UserSummary removeActiveMember(String organizationId, String userId, String reviewerEmail) {
+        UUID organizationUuid = parseUuid(organizationId, "Organization not found");
+        UUID userUuid = parseUuid(userId, "Member not found");
+        UUID reviewerId = userIdForEmail(reviewerEmail);
+        UserSummary member = findActiveMember(organizationUuid, userUuid);
+
+        int updated = jdbcTemplate.update(
+                """
+                UPDATE memberships
+                SET status = 'rejected',
+                    reviewed_by = ?,
+                    reviewed_at = NOW(),
+                    review_note = 'Removed by admin',
+                    joined_at = NULL,
+                    updated_at = NOW()
+                WHERE organization_id = ?
+                  AND user_id = ?
+                  AND LOWER(status) = 'active'
+                """,
+                reviewerId,
+                organizationUuid,
+                userUuid
+        );
+        if (updated == 0) {
+            throw new AppException(HttpStatus.NOT_FOUND, "Active member not found");
+        }
+
+        jdbcTemplate.update(
+                """
+                UPDATE organizations
+                SET total_members = GREATEST(total_members - 1, 0),
+                    active_members = GREATEST(active_members - 1, 0),
+                    updated_at = NOW()
+                WHERE id = ?
+                """,
+                organizationUuid
+        );
+        return member;
+    }
+
+    @Transactional
     public MembershipRequest approve(String organizationId, String requestId, String reviewerEmail, ReviewRequest request) {
         UUID organizationUuid = parseUuid(organizationId, "Organization not found");
         UUID requestUuid = parseUuid(requestId, "Membership request not found");
@@ -209,6 +250,27 @@ public class MembershipRequestService {
             throw new AppException(HttpStatus.NOT_FOUND, "Membership request not found");
         }
         return request;
+    }
+
+    private UserSummary findActiveMember(UUID organizationId, UUID userId) {
+        try {
+            return jdbcTemplate.queryForObject(
+                    """
+                    SELECT u.id AS user_id, u.full_name, u.email, u.student_id, u.program, u.year_level
+                    FROM memberships m
+                    JOIN users u ON u.id = m.user_id
+                    WHERE m.organization_id = ?
+                      AND m.user_id = ?
+                      AND LOWER(m.status) = 'active'
+                      AND u.is_active = true
+                    """,
+                    (rs, rowNum) -> mapUserSummary(rs),
+                    organizationId,
+                    userId
+            );
+        } catch (EmptyResultDataAccessException exception) {
+            throw new AppException(HttpStatus.NOT_FOUND, "Active member not found");
+        }
     }
 
     private MembershipRequest findByUserAndOrganization(UUID userId, UUID organizationId) {

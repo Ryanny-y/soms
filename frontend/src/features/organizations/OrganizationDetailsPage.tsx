@@ -1,8 +1,8 @@
 import {
   ArrowLeft,
   BarChart3,
-  Building2,
   CalendarDays,
+  CalendarPlus,
   Check,
   Clock3,
   Edit,
@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Save,
   Settings,
-  Shield,
   Trash2,
   User,
   UserCheck,
@@ -23,7 +22,8 @@ import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react
 import { useNavigate, useParams } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../../app/auth/authContext'
-import type { MembershipRequest, Organization, UserSummary } from '../../entities/soms/types'
+import { EventCard } from '../../entities/event/EventCard'
+import type { EventItem, MembershipRequest, Organization, UserSummary } from '../../entities/soms/types'
 import { apiClient, backendAssetUrl } from '../../lib/apiClient'
 import { cn } from '../../shared/lib/cn'
 import { Badge } from '../../shared/ui/Badge'
@@ -32,6 +32,8 @@ import { Card } from '../../shared/ui/Card'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { Metric } from '../../shared/ui/Metric'
 import { PageHeader } from '../../shared/ui/PageHeader'
+import { EventDetailsModal } from '../events/EventDetailsModal'
+import { EventFormModal } from '../events/EventFormModal'
 import { OrganizationFormModal } from './OrganizationFormModal'
 
 type TabKey = 'information' | 'analytics' | 'members' | 'events' | 'settings'
@@ -53,11 +55,16 @@ export function OrganizationDetailsPage() {
   const [loading, setLoading] = useState(true)
   const [requestsLoading, setRequestsLoading] = useState(false)
   const [membersLoading, setMembersLoading] = useState(false)
+  const [eventsLoading, setEventsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [requestsError, setRequestsError] = useState<string | null>(null)
   const [membersError, setMembersError] = useState<string | null>(null)
+  const [eventsError, setEventsError] = useState<string | null>(null)
   const [membershipRequests, setMembershipRequests] = useState<MembershipRequest[]>([])
   const [activeMembers, setActiveMembers] = useState<UserSummary[]>([])
+  const [events, setEvents] = useState<EventItem[]>([])
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
+  const [eventFormOpen, setEventFormOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
 
   const loadOrganization = useCallback(async () => {
@@ -117,6 +124,27 @@ export function OrganizationDetailsPage() {
   useEffect(() => {
     void loadActiveMembers()
   }, [loadActiveMembers])
+
+  const loadOrganizationEvents = useCallback(async () => {
+    if (!id || !user) {
+      return
+    }
+    setEventsLoading(true)
+    setEventsError(null)
+    try {
+      const basePath = user.role === 'ADMIN' ? '/admin' : '/member'
+      const nextEvents = await apiClient<EventItem[]>(`${basePath}/events`)
+      setEvents(nextEvents.filter((event) => event.organizationId === id).sort(sortEvents))
+    } catch {
+      setEventsError('Unable to load organization events.')
+    } finally {
+      setEventsLoading(false)
+    }
+  }, [id, user])
+
+  useEffect(() => {
+    void loadOrganizationEvents()
+  }, [loadOrganizationEvents])
 
   const inactiveMembers = useMemo(() => {
     if (!organization) {
@@ -179,6 +207,32 @@ export function OrganizationDetailsPage() {
     setMembershipRequests((current) => current.filter((request) => request.id !== requestId))
     await loadOrganization()
     await loadActiveMembers()
+  }
+
+  async function removeActiveMember(member: UserSummary) {
+    if (!organization) {
+      return
+    }
+    const confirmed = window.confirm(`Remove ${member.fullName} from ${organization.name}?`)
+    if (!confirmed) {
+      return
+    }
+    await apiClient(`/admin/organizations/${organization.id}/members/${member.id}`, { method: 'DELETE' })
+    setActiveMembers((current) => current.filter((currentMember) => currentMember.id !== member.id))
+    await loadOrganization()
+  }
+
+  async function createOrganizationEvent(formData: FormData) {
+    if (!organization) {
+      return
+    }
+    formData.set('organizationId', organization.id)
+    const created = await apiClient<EventItem>('/admin/events', {
+      method: 'POST',
+      body: normalizeEventForm(formData),
+    })
+    setEvents((current) => [...current, created].sort(sortEvents))
+    setEventFormOpen(false)
   }
 
   return (
@@ -259,12 +313,23 @@ export function OrganizationDetailsPage() {
                   membersLoading={membersLoading}
                   loading={requestsLoading}
                   onApprove={(requestId) => reviewMembershipRequest(requestId, 'approve')}
+                  onRemoveMember={removeActiveMember}
                   onReject={(requestId) => reviewMembershipRequest(requestId, 'reject')}
                   requests={membershipRequests}
                   requestsError={requestsError}
                 />
               ) : null}
-              {activeTab === 'events' ? <EventsTab /> : null}
+              {activeTab === 'events' ? (
+                <EventsTab
+                  error={eventsError}
+                  events={events}
+                  isAdmin={user.role === 'ADMIN'}
+                  loading={eventsLoading}
+                  onCreate={() => setEventFormOpen(true)}
+                  onOpen={setSelectedEvent}
+                  onRefresh={loadOrganizationEvents}
+                />
+              ) : null}
               {user.role === 'ADMIN' && activeTab === 'settings' ? (
                 <SettingsTab organization={organization} onDelete={deleteOrganization} onSubmit={updateOrganization} />
               ) : null}
@@ -276,6 +341,14 @@ export function OrganizationDetailsPage() {
               initialOrganization={organization}
               onClose={() => setEditOpen(false)}
               onSubmit={updateOrganizationFromForm}
+            />
+          ) : null}
+          {selectedEvent ? <EventDetailsModal event={selectedEvent} onClose={() => setSelectedEvent(null)} /> : null}
+          {eventFormOpen ? (
+            <EventFormModal
+              organizations={[organization]}
+              onClose={() => setEventFormOpen(false)}
+              onSubmit={createOrganizationEvent}
             />
           ) : null}
         </>
@@ -362,6 +435,7 @@ function MembersTab({
   membersLoading,
   loading,
   onApprove,
+  onRemoveMember,
   onReject,
   requests,
   requestsError,
@@ -372,11 +446,13 @@ function MembersTab({
   membersLoading: boolean
   loading: boolean
   onApprove: (requestId: string) => Promise<void>
+  onRemoveMember: (member: UserSummary) => Promise<void>
   onReject: (requestId: string) => Promise<void>
   requests: MembershipRequest[]
   requestsError: string | null
 }) {
   const [reviewingId, setReviewingId] = useState<string | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
 
   async function review(requestId: string, action: 'approve' | 'reject') {
     setReviewingId(requestId)
@@ -388,6 +464,15 @@ function MembersTab({
       }
     } finally {
       setReviewingId(null)
+    }
+  }
+
+  async function removeMember(member: UserSummary) {
+    setRemovingId(member.id)
+    try {
+      await onRemoveMember(member)
+    } finally {
+      setRemovingId(null)
     }
   }
 
@@ -411,7 +496,12 @@ function MembersTab({
           {!membersLoading && !membersError && activeMembers.length > 0 ? (
             <div className="grid gap-3">
               {activeMembers.map((member) => (
-                <MemberRow key={member.id} member={member} />
+                <MemberRow
+                  key={member.id}
+                  member={member}
+                  onRemove={() => removeMember(member)}
+                  removing={removingId === member.id}
+                />
               ))}
             </div>
           ) : null}
@@ -462,38 +552,85 @@ function MembersTab({
   )
 }
 
-function MemberRow({ member }: { member: UserSummary }) {
+function MemberRow({
+  member,
+  onRemove,
+  removing,
+}: {
+  member: UserSummary
+  onRemove: () => void
+  removing: boolean
+}) {
   return (
-    <article className="flex items-center gap-3 rounded-xl border border-soms-border bg-white p-4">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
-        <UserCheck className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <strong className="block truncate text-soms-blue-dark">{member.fullName}</strong>
-        <p className="text-sm text-slate-600">
-          {member.studentId || member.email}
-          {member.program ? ` | ${member.program}` : ''}
-          {member.yearLevel ? ` | Year ${member.yearLevel}` : ''}
-        </p>
+    <article className="flex items-center justify-between gap-4 rounded-xl border border-soms-border bg-white p-4 max-sm:flex-col max-sm:items-start">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+          <UserCheck className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <strong className="block truncate text-soms-blue-dark">{member.fullName}</strong>
+          <p className="text-sm text-slate-600">
+            {member.studentId || member.email}
+            {member.program ? ` | ${member.program}` : ''}
+            {member.yearLevel ? ` | Year ${member.yearLevel}` : ''}
+          </p>
+        </div>
       </div>
+      <Button className="bg-red-600 text-white hover:bg-red-500" disabled={removing} onClick={onRemove} type="button">
+        <Trash2 className="size-4" />
+        {removing ? 'Removing...' : 'Remove'}
+      </Button>
     </article>
   )
 }
 
-function EventsTab() {
+function EventsTab({
+  error,
+  events,
+  isAdmin,
+  loading,
+  onCreate,
+  onOpen,
+  onRefresh,
+}: {
+  error: string | null
+  events: EventItem[]
+  isAdmin: boolean
+  loading: boolean
+  onCreate: () => void
+  onOpen: (event: EventItem) => void
+  onRefresh: () => Promise<void>
+}) {
   return (
     <div className="grid gap-5">
       <div className="flex items-center justify-between gap-4">
         <div>
           <SectionTitle icon={CalendarDays} title="Organization Events" />
-          <p className="mt-1 text-sm text-slate-600">Events for this organization will appear here once event management is connected.</p>
+          <p className="mt-1 text-sm text-slate-600">View this organization&apos;s scheduled activities and announcements.</p>
         </div>
-        <Button type="button">
-          <CalendarDays className="size-4" />
-          Create Event
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onRefresh} type="button" variant="success">
+            <RefreshCw className="size-4" />
+            Refresh
+          </Button>
+          {isAdmin ? (
+            <Button onClick={onCreate} type="button">
+              <CalendarPlus className="size-4" />
+              Create Event
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <EmptyState message="No organization events found" />
+      {loading ? <EmptyState message="Loading organization events..." /> : null}
+      {error ? <EmptyState message={error} /> : null}
+      {!loading && !error && events.length === 0 ? <EmptyState message="No organization events found" /> : null}
+      {!loading && !error && events.length > 0 ? (
+        <section className="grid grid-cols-3 gap-6 max-xl:grid-cols-2 max-lg:grid-cols-1">
+          {events.map((event) => (
+            <EventCard event={event} key={event.id} onOpen={() => onOpen(event)} />
+          ))}
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -533,47 +670,31 @@ function SettingsTab({
   }
 
   return (
-    <div className="grid grid-cols-[260px_1fr] gap-6 max-lg:grid-cols-1">
-      <aside className="grid h-fit gap-2 rounded-xl bg-soms-soft p-4">
-        <span className="flex min-h-12 items-center gap-3 rounded-lg bg-soms-blue-dark px-5 font-bold text-white">
-          <Building2 className="size-5" />
-          Organization
-        </span>
-        <span className="flex min-h-12 items-center gap-3 px-5 font-bold text-slate-700">
-          <Shield className="size-5" />
-          Roles/Positions
-        </span>
-        <span className="flex min-h-12 items-center gap-3 px-5 font-bold text-slate-700">
-          <Settings className="size-5" />
-          Permissions
-        </span>
-      </aside>
-      <form className="grid gap-5 rounded-xl bg-soms-soft p-6" onSubmit={submit}>
-        <SectionTitle icon={Edit} title="Edit Organization Details" />
-        <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1">
-          <SettingsField defaultValue={organization.name} label="Organization Name" name="name" required />
-          <SettingsField defaultValue={organization.abbreviation} label="Abbreviation" name="abbreviation" required />
-          <SettingsField defaultValue={organization.category} label="Category" name="category" />
-          <SettingsField defaultValue={organization.academicProgram} label="Program" name="academicProgram" />
-          <SettingsField defaultValue={organization.facultyAdviser} label="Faculty Adviser" name="facultyAdviser" />
-          <SettingsField defaultValue={organization.facultyContact} label="Faculty Contact Info" name="facultyContact" />
-          <SettingsField className="col-span-2 max-lg:col-span-1" defaultValue={organization.logoUrl} label="Logo URL" name="logoUrl" />
-          <SettingsArea className="col-span-2 max-lg:col-span-1" defaultValue={organization.description} label="Brief Description" name="description" />
-          <SettingsArea defaultValue={organization.mission} label="Mission" name="mission" />
-          <SettingsArea defaultValue={organization.vision} label="Vision" name="vision" />
-        </div>
-        <div className="flex flex-wrap justify-between gap-3">
-          <Button className="bg-red-600 hover:bg-red-500" onClick={onDelete} type="button">
-            <Trash2 className="size-4" />
-            Delete Organization
-          </Button>
-          <Button disabled={saving} type="submit">
-            <Save className="size-4" />
-            {saving ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </div>
-      </form>
-    </div>
+    <form className="grid gap-5 rounded-xl bg-soms-soft p-6" onSubmit={submit}>
+      <SectionTitle icon={Edit} title="Edit Organization Details" />
+      <div className="grid grid-cols-2 gap-5 max-lg:grid-cols-1">
+        <SettingsField defaultValue={organization.name} label="Organization Name" name="name" required />
+        <SettingsField defaultValue={organization.abbreviation} label="Abbreviation" name="abbreviation" required />
+        <SettingsField defaultValue={organization.category} label="Category" name="category" />
+        <SettingsField defaultValue={organization.academicProgram} label="Program" name="academicProgram" />
+        <SettingsField defaultValue={organization.facultyAdviser} label="Faculty Adviser" name="facultyAdviser" />
+        <SettingsField defaultValue={organization.facultyContact} label="Faculty Contact Info" name="facultyContact" />
+        <SettingsField className="col-span-2 max-lg:col-span-1" defaultValue={organization.logoUrl} label="Logo URL" name="logoUrl" />
+        <SettingsArea className="col-span-2 max-lg:col-span-1" defaultValue={organization.description} label="Brief Description" name="description" />
+        <SettingsArea defaultValue={organization.mission} label="Mission" name="mission" />
+        <SettingsArea defaultValue={organization.vision} label="Vision" name="vision" />
+      </div>
+      <div className="flex flex-wrap justify-between gap-3">
+        <Button className="bg-red-600 hover:bg-red-500" onClick={onDelete} type="button">
+          <Trash2 className="size-4" />
+          Delete Organization
+        </Button>
+        <Button disabled={saving} type="submit">
+          <Save className="size-4" />
+          {saving ? 'Saving...' : 'Save Changes'}
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -652,4 +773,18 @@ function SettingsArea({
       <textarea className="min-h-28 rounded-xl border border-soms-border bg-white p-4 normal-case" defaultValue={defaultValue} name={name} />
     </label>
   )
+}
+
+function normalizeEventForm(formData: FormData) {
+  if (!formData.has('membersOnly')) {
+    formData.set('membersOnly', 'false')
+  }
+  if (!formData.get('maxParticipants')) {
+    formData.set('maxParticipants', '0')
+  }
+  return formData
+}
+
+function sortEvents(first: EventItem, second: EventItem) {
+  return `${first.eventDate} ${first.startTime}`.localeCompare(`${second.eventDate} ${second.startTime}`)
 }

@@ -32,22 +32,32 @@ public class AttendanceAnalyticsService {
                     LEFT JOIN attendance a ON a.event_id = e.id
                     GROUP BY e.id
                 ),
+                present_attendees AS (
+                    SELECT e.organization_id,
+                           COUNT(DISTINCT a.user_id) AS unique_attendees
+                    FROM events e
+                    JOIN attendance a ON a.event_id = e.id
+                    WHERE LOWER(a.status) = 'present'
+                    GROUP BY e.organization_id
+                ),
                 organization_stats AS (
                     SELECT o.id, o.name, o.abbreviation, o.description, o.logo_url, o.category,
                            o.academic_program, o.faculty_adviser, o.faculty_contact_info, o.mission, o.vision,
                            o.total_members, o.active_members,
                            COUNT(es.id) AS total_events,
                            COALESCE(SUM(es.registered_count), 0) AS registered_count,
-                           COALESCE(SUM(es.attendance_count), 0) AS attendance_count
+                           COALESCE(SUM(es.attendance_count), 0) AS attendance_count,
+                           COALESCE(pa.unique_attendees, 0) AS unique_attendees
                     FROM organizations o
                     LEFT JOIN event_stats es ON es.organization_id = o.id
+                    LEFT JOIN present_attendees pa ON pa.organization_id = o.id
                     WHERE o.is_active = true
-                    GROUP BY o.id
+                    GROUP BY o.id, pa.unique_attendees
                 )
                 SELECT *,
                        CASE
-                           WHEN registered_count = 0 THEN 0
-                           ELSE ROUND((attendance_count::numeric / registered_count) * 100)
+                           WHEN active_members = 0 OR total_events = 0 THEN 0
+                           ELSE LEAST(100, ROUND((attendance_count::numeric / (active_members * total_events)) * 100))
                        END AS attendance_rate,
                        CASE
                            WHEN total_events = 0 THEN 0
@@ -61,7 +71,7 @@ public class AttendanceAnalyticsService {
                         rowNum + 1,
                         rs.getInt("attendance_rate"),
                         rs.getInt("total_events"),
-                        rs.getInt("attendance_count"),
+                        rs.getInt("unique_attendees"),
                         rs.getInt("average_per_event")
                 )
         );

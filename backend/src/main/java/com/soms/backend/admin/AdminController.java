@@ -163,6 +163,18 @@ public class AdminController {
         return membershipRequestService.activeMembersForOrganization(id);
     }
 
+    @DeleteMapping("/organizations/{organizationId}/members/{userId}")
+    public Map<String, String> removeOrganizationMember(
+            @PathVariable String organizationId,
+            @PathVariable String userId,
+            Authentication authentication,
+            HttpServletRequest request
+    ) {
+        UserSummary member = membershipRequestService.removeActiveMember(organizationId, userId, authentication.getName());
+        auditLogService.record(authentication, "membership_remove", "organization", organizationId, member.fullName(), request);
+        return Map.of("status", "removed", "userId", userId);
+    }
+
     @PostMapping("/organizations/{organizationId}/membership-requests/{requestId}/approve")
     public MembershipRequest approveMembershipRequest(
             @PathVariable String organizationId,

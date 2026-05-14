@@ -177,7 +177,8 @@ export function AttendancePage() {
                 </thead>
                 <tbody>
                   {events.map((event) => {
-                    const rate = event.registeredCount === 0 ? 0 : Math.round((event.attendanceCount / event.registeredCount) * 100)
+                    const activeMembers = selectedRanking.organization.activeMembers
+                    const rate = activeMembers === 0 ? 0 : Math.min(100, Math.round((event.attendanceCount / activeMembers) * 100))
                     return (
                       <tr className="border-t border-slate-100" key={event.id}>
                         <td className="p-5 font-semibold">{event.title}</td>
