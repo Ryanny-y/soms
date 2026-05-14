@@ -10,7 +10,6 @@ import com.soms.backend.domain.Records.OrganizationDiscoveryItem;
 import com.soms.backend.admin.AuditLogService;
 import com.soms.backend.admin.AttendanceAnalyticsService;
 import com.soms.backend.dashboard.DashboardService;
-import com.soms.backend.service.DemoDataService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,20 +24,17 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/member")
 public class MemberController {
-    private final DemoDataService demoDataService;
     private final DashboardService dashboardService;
     private final MembershipRequestService membershipRequestService;
     private final AttendanceAnalyticsService attendanceAnalyticsService;
     private final AuditLogService auditLogService;
 
     public MemberController(
-            DemoDataService demoDataService,
             DashboardService dashboardService,
             MembershipRequestService membershipRequestService,
             AttendanceAnalyticsService attendanceAnalyticsService,
             AuditLogService auditLogService
     ) {
-        this.demoDataService = demoDataService;
         this.dashboardService = dashboardService;
         this.membershipRequestService = membershipRequestService;
         this.attendanceAnalyticsService = attendanceAnalyticsService;
@@ -86,8 +82,8 @@ public class MemberController {
     }
 
     @GetMapping("/portal")
-    public Map<String, Object> portal() {
-        return demoDataService.portal();
+    public Map<String, Object> portal(Authentication authentication) {
+        return dashboardService.memberPortal(authentication.getName());
     }
 
     @GetMapping("/activity")

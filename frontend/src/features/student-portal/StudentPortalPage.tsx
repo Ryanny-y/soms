@@ -1,10 +1,14 @@
 import type { ComponentType } from 'react'
 import { ArrowRight, BarChart3, Building2, CalendarDays, History, IdCard, Link, School } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/auth/authContext'
-import { events, memberOrganizationIds, organizations } from '../../data/demoData'
+import { EventMini } from '../../entities/event/EventMini'
 import { OrganizationMini } from '../../entities/organization/OrganizationMini'
+import type { StudentPortalData } from '../../entities/soms/types'
+import { apiClient } from '../../lib/apiClient'
 import { initials } from '../../lib/format'
+import { ActivityFeed } from '../../shared/components/ActivityFeed'
 import { Panel } from '../../shared/components/Panel'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { Metric } from '../../shared/ui/Metric'
@@ -12,13 +16,44 @@ import { Metric } from '../../shared/ui/Metric'
 export function StudentPortalPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [portal, setPortal] = useState<StudentPortalData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) {
+      return
+    }
+
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+
+    apiClient<StudentPortalData>('/member/portal')
+      .then((data) => {
+        if (!cancelled) {
+          setPortal(data)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Unable to load student portal data right now.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [user])
 
   if (!user) {
     return null
   }
-
-  const myOrganizations = organizations.filter((organization) => memberOrganizationIds.includes(organization.id))
-  const upcomingEvents = events.filter((event) => event.status === 'UPCOMING' && memberOrganizationIds.includes(event.organizationId))
 
   return (
     <div className="grid gap-6">
@@ -36,10 +71,13 @@ export function StudentPortalPage() {
           </p>
         </div>
         <div className="ml-auto grid grid-cols-2 gap-3 max-md:ml-0">
-          <Metric label="Organizations" value={myOrganizations.length} />
-          <Metric label="Events" value={upcomingEvents.length} />
+          <Metric label="Organizations" value={portal?.summary.organizations ?? 0} />
+          <Metric label="Events" value={portal?.summary.totalEvents ?? 0} />
         </div>
       </section>
+
+      {loading ? <EmptyState message="Loading student portal..." /> : null}
+      {error ? <EmptyState message={error} /> : null}
 
       <section className="grid grid-cols-[1.35fr_1.15fr_0.85fr] gap-6 max-xl:grid-cols-2 max-lg:grid-cols-1">
         <Panel
@@ -52,19 +90,26 @@ export function StudentPortalPage() {
           title="My Organizations"
         >
           <div className="mt-4 grid gap-4">
-            {myOrganizations.map((organization) => (
+            {!loading && !error && portal?.organizations.length === 0 ? <EmptyState message="No active organizations yet" /> : null}
+            {portal?.organizations.map((organization) => (
               <OrganizationMini key={organization.id} organization={organization} roleLabel="Member" />
-            ))}
+            )) ?? null}
           </div>
         </Panel>
 
         <Panel icon={CalendarDays} title="Upcoming Events">
-          <EmptyState hint="Check back later" message="No upcoming events" />
+          <div className="mt-4 grid gap-4">
+            {!loading && !error && portal?.upcomingEvents.length === 0 ? <EmptyState hint="Check back later" message="No upcoming events" /> : null}
+            {portal?.upcomingEvents.map((event) => (
+              <EventMini event={event} key={event.id} />
+            )) ?? null}
+          </div>
         </Panel>
 
         <div className="grid gap-6">
           <Panel icon={History} title="Recent Activity">
-            <EmptyState message="No recent activity" />
+            {!loading && !error && portal?.activity.length === 0 ? <EmptyState message="No recent activity" /> : null}
+            {portal && portal.activity.length > 0 ? <ActivityFeed activities={portal.activity} /> : null}
           </Panel>
           <section className="rounded-xl bg-slate-900 p-6 text-white">
             <h3 className="flex items-center gap-2 font-bold">

@@ -132,3 +132,15 @@ export type DashboardData = {
   upcomingEvents: EventItem[]
   activity: Activity[]
 }
+
+export type StudentPortalSummary = {
+  organizations: number
+  totalEvents: number
+}
+
+export type StudentPortalData = {
+  summary: StudentPortalSummary
+  organizations: Organization[]
+  upcomingEvents: EventItem[]
+  activity: Activity[]
+}

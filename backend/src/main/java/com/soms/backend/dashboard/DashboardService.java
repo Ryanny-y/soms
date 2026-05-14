@@ -44,6 +44,20 @@ public class DashboardService {
         );
     }
 
+    public Map<String, Object> memberPortal(String email) {
+        List<Organization> organizations = memberOrganizations(email);
+        List<Event> upcomingEvents = memberUpcomingEvents(email);
+        return Map.of(
+                "summary", Map.of(
+                        "organizations", organizations.size(),
+                        "totalEvents", upcomingEvents.size()
+                ),
+                "organizations", organizations,
+                "upcomingEvents", upcomingEvents,
+                "activity", memberActivityFeed(email)
+        );
+    }
+
     public List<Organization> memberOrganizations(String email) {
         return jdbcTemplate.query(
                 """
