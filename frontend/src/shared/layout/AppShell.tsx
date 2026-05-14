@@ -134,11 +134,6 @@ function Topbar({ role }: { role: Role }) {
         <span>Search...</span>
       </div>
       <div className="flex items-center gap-5">
-        <span className="relative text-slate-500">
-          <Bell className="size-5" strokeWidth={2} />
-          <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-red-700 text-[10px] font-bold text-white">3</span>
-        </span>
-        <Settings className="size-5 text-slate-500" strokeWidth={2} />
         <div className="border-l border-soms-border pl-5 text-right">
           <strong className="block text-sm font-bold text-soms-blue-dark">{user.fullName}</strong>
           <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
