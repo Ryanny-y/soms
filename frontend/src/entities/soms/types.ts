@@ -144,3 +144,50 @@ export type StudentPortalData = {
   upcomingEvents: EventItem[]
   activity: Activity[]
 }
+
+export type FeedbackSummary = {
+  totalResponses: number
+  averageRating: number
+  evaluatedEvents: number
+  flaggedComments: number
+}
+
+export type FeedbackRatingBreakdown = {
+  rating: number
+  count: number
+}
+
+export type FeedbackResponse = {
+  id: string
+  respondentName: string
+  rating: number
+  comment?: string
+  submittedAt: string
+  flagged: boolean
+}
+
+export type EventEvaluationSummary = {
+  event: EventItem
+  responseCount: number
+  averageRating: number
+  sentiment: 'positive' | 'mixed' | 'needs_attention'
+  ratingBreakdown: FeedbackRatingBreakdown[]
+  comments: FeedbackResponse[]
+}
+
+export type FeedbackEvaluationsData = {
+  summary: FeedbackSummary
+  evaluations: EventEvaluationSummary[]
+}
+
+export type MemberFeedbackEvent = {
+  event: EventItem
+  submitted: boolean
+  rating?: number
+  comment?: string
+}
+
+export type FeedbackSubmissionRequest = {
+  rating: number
+  comment?: string
+}

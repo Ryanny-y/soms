@@ -6,6 +6,7 @@ import com.soms.backend.domain.Records.AttendanceRosterItem;
 import com.soms.backend.domain.Records.AttendanceStatusRequest;
 import com.soms.backend.domain.Records.AuditLog;
 import com.soms.backend.domain.Records.Event;
+import com.soms.backend.domain.Records.FeedbackEvaluationsData;
 import com.soms.backend.domain.Records.MembershipRequest;
 import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.Records.ReviewRequest;
@@ -13,6 +14,7 @@ import com.soms.backend.domain.Records.UserSummary;
 import com.soms.backend.domain.EventStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import com.soms.backend.dashboard.DashboardService;
+import com.soms.backend.feedback.FeedbackService;
 import com.soms.backend.member.MembershipRequestService;
 import com.soms.backend.upload.UploadStorageService;
 import org.springframework.http.MediaType;
@@ -41,6 +43,7 @@ public class AdminController {
     private final AttendanceAnalyticsService attendanceAnalyticsService;
     private final AttendanceRecordingService attendanceRecordingService;
     private final AuditLogService auditLogService;
+    private final FeedbackService feedbackService;
     private final MembershipRequestService membershipRequestService;
     private final UploadStorageService uploadStorageService;
 
@@ -51,6 +54,7 @@ public class AdminController {
             AttendanceAnalyticsService attendanceAnalyticsService,
             AttendanceRecordingService attendanceRecordingService,
             AuditLogService auditLogService,
+            FeedbackService feedbackService,
             MembershipRequestService membershipRequestService,
             UploadStorageService uploadStorageService
     ) {
@@ -60,6 +64,7 @@ public class AdminController {
         this.attendanceAnalyticsService = attendanceAnalyticsService;
         this.attendanceRecordingService = attendanceRecordingService;
         this.auditLogService = auditLogService;
+        this.feedbackService = feedbackService;
         this.membershipRequestService = membershipRequestService;
         this.uploadStorageService = uploadStorageService;
     }
@@ -332,6 +337,11 @@ public class AdminController {
     @GetMapping("/audit-logs")
     public List<AuditLog> auditLogs() {
         return auditLogService.findAll();
+    }
+
+    @GetMapping("/feedback/evaluations")
+    public FeedbackEvaluationsData feedbackEvaluations() {
+        return feedbackService.adminEvaluations();
     }
 
     private Organization organizationFromForm(

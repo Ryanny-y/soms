@@ -3,13 +3,18 @@ package com.soms.backend.member;
 import com.soms.backend.domain.Records.AuditLog;
 import com.soms.backend.domain.Records.AttendanceRanking;
 import com.soms.backend.domain.Records.Event;
+import com.soms.backend.domain.Records.FeedbackResponse;
+import com.soms.backend.domain.Records.FeedbackSubmissionRequest;
 import com.soms.backend.domain.Records.JoinRequest;
+import com.soms.backend.domain.Records.MemberFeedbackEvent;
 import com.soms.backend.domain.Records.MembershipRequest;
 import com.soms.backend.domain.Records.Organization;
 import com.soms.backend.domain.Records.OrganizationDiscoveryItem;
 import com.soms.backend.admin.AuditLogService;
 import com.soms.backend.admin.AttendanceAnalyticsService;
 import com.soms.backend.dashboard.DashboardService;
+import com.soms.backend.feedback.FeedbackService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,17 +33,20 @@ public class MemberController {
     private final MembershipRequestService membershipRequestService;
     private final AttendanceAnalyticsService attendanceAnalyticsService;
     private final AuditLogService auditLogService;
+    private final FeedbackService feedbackService;
 
     public MemberController(
             DashboardService dashboardService,
             MembershipRequestService membershipRequestService,
             AttendanceAnalyticsService attendanceAnalyticsService,
-            AuditLogService auditLogService
+            AuditLogService auditLogService,
+            FeedbackService feedbackService
     ) {
         this.dashboardService = dashboardService;
         this.membershipRequestService = membershipRequestService;
         this.attendanceAnalyticsService = attendanceAnalyticsService;
         this.auditLogService = auditLogService;
+        this.feedbackService = feedbackService;
     }
 
     @GetMapping("/dashboard")
@@ -89,5 +97,22 @@ public class MemberController {
     @GetMapping("/activity")
     public List<AuditLog> activity(Authentication authentication) {
         return auditLogService.findForUser(authentication.getName());
+    }
+
+    @GetMapping("/feedback/events")
+    public List<MemberFeedbackEvent> feedbackEvents(Authentication authentication) {
+        return feedbackService.memberFeedbackEvents(authentication.getName());
+    }
+
+    @PostMapping("/events/{eventId}/feedback")
+    public FeedbackResponse submitFeedback(
+            @PathVariable String eventId,
+            @RequestBody FeedbackSubmissionRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        FeedbackResponse response = feedbackService.submitFeedback(authentication.getName(), eventId, request);
+        auditLogService.record(authentication, "feedback_submit", "event", eventId, "event feedback", httpRequest);
+        return response;
     }
 }

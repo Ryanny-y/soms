@@ -4,6 +4,7 @@ import { AttendancePage } from '../../features/attendance/AttendancePage'
 import { AuditPage } from '../../features/audit/AuditPage'
 import { DashboardPage } from '../../features/dashboard/DashboardPage'
 import { EventsPage } from '../../features/events/EventsPage'
+import { FeedbackPage } from '../../features/feedback/FeedbackPage'
 import { LoginPage } from '../../features/auth/LoginPage'
 import { OrganizationDetailsPage } from '../../features/organizations/OrganizationDetailsPage'
 import { OrganizationsPage } from '../../features/organizations/OrganizationsPage'
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
           { path: 'organizations/:id', element: <OrganizationDetailsPage /> },
           { path: 'events', element: <EventsPage /> },
           { path: 'attendance', element: <AttendancePage /> },
+          { path: 'feedback', element: <FeedbackPage /> },
           { path: 'audit', element: <AuditPage /> },
         ],
       },

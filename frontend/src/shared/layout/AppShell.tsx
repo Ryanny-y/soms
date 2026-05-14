@@ -1,6 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell,
   Building2,
   CalendarDays,
   GraduationCap,
@@ -9,7 +8,6 @@ import {
   LogOut,
   MessageSquareText,
   Search,
-  Settings,
   ShieldCheck,
   TrendingUp,
   UserCheck,
@@ -76,7 +74,7 @@ export function AppShell() {
 
         <nav className="grid gap-2">
           {navItems.map(({ key, label, icon: Icon }) => {
-            const disabled = key === 'feedback' || key === 'reports'
+            const disabled = key === 'reports'
             const route = `/${user.role === 'ADMIN' ? 'admin' : 'member'}/${key}`
             const active = location.pathname === route || location.pathname.startsWith(`${route}/`)
 

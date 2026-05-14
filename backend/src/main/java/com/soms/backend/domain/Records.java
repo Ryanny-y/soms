@@ -137,4 +137,52 @@ public final class Records {
 
     public record AttendanceUserStatus(String userId, String status) {
     }
+
+    public record FeedbackSummary(
+            long totalResponses,
+            double averageRating,
+            long evaluatedEvents,
+            long flaggedComments
+    ) {
+    }
+
+    public record FeedbackRatingBreakdown(int rating, long count) {
+    }
+
+    public record FeedbackResponse(
+            String id,
+            String respondentName,
+            int rating,
+            String comment,
+            String submittedAt,
+            boolean flagged
+    ) {
+    }
+
+    public record EventEvaluationSummary(
+            Event event,
+            long responseCount,
+            double averageRating,
+            String sentiment,
+            java.util.List<FeedbackRatingBreakdown> ratingBreakdown,
+            java.util.List<FeedbackResponse> comments
+    ) {
+    }
+
+    public record FeedbackEvaluationsData(
+            FeedbackSummary summary,
+            java.util.List<EventEvaluationSummary> evaluations
+    ) {
+    }
+
+    public record MemberFeedbackEvent(
+            Event event,
+            boolean submitted,
+            Integer rating,
+            String comment
+    ) {
+    }
+
+    public record FeedbackSubmissionRequest(Integer rating, String comment) {
+    }
 }
