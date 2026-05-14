@@ -191,3 +191,51 @@ export type FeedbackSubmissionRequest = {
   rating: number
   comment?: string
 }
+
+export type ReportsRange = 'all' | 'month' | 'last30' | 'semester'
+
+export type ReportsSummary = {
+  activeOrganizations: number
+  activeMembers: number
+  totalEvents: number
+  upcomingEvents: number
+  ongoingEvents: number
+  completedEvents: number
+  cancelledEvents: number
+  totalPresent: number
+  attendanceRate: number
+  feedbackResponses: number
+  averageFeedback: number
+}
+
+export type OrganizationInsight = {
+  organization: Organization
+  attendanceRate: number
+  totalEvents: number
+  completedEvents: number
+  totalPresent: number
+  feedbackResponses: number
+  averageFeedback: number
+  reasons: string[]
+}
+
+export type EventInsight = {
+  event: EventItem
+  attendanceRate: number
+  presentCount: number
+  feedbackResponses: number
+  averageFeedback: number
+}
+
+export type ReportsTrendPoint = {
+  label: string
+  value: number
+}
+
+export type ReportsInsightsData = {
+  summary: ReportsSummary
+  eventStatusOverview: ReportsTrendPoint[]
+  topOrganizations: OrganizationInsight[]
+  needsAttention: OrganizationInsight[]
+  recentEvents: EventInsight[]
+}

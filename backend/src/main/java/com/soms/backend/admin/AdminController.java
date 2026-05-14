@@ -9,6 +9,7 @@ import com.soms.backend.domain.Records.Event;
 import com.soms.backend.domain.Records.FeedbackEvaluationsData;
 import com.soms.backend.domain.Records.MembershipRequest;
 import com.soms.backend.domain.Records.Organization;
+import com.soms.backend.domain.Records.ReportsInsightsData;
 import com.soms.backend.domain.Records.ReviewRequest;
 import com.soms.backend.domain.Records.UserSummary;
 import com.soms.backend.domain.EventStatus;
@@ -45,6 +46,7 @@ public class AdminController {
     private final AuditLogService auditLogService;
     private final FeedbackService feedbackService;
     private final MembershipRequestService membershipRequestService;
+    private final ReportsService reportsService;
     private final UploadStorageService uploadStorageService;
 
     public AdminController(
@@ -56,6 +58,7 @@ public class AdminController {
             AuditLogService auditLogService,
             FeedbackService feedbackService,
             MembershipRequestService membershipRequestService,
+            ReportsService reportsService,
             UploadStorageService uploadStorageService
     ) {
         this.dashboardService = dashboardService;
@@ -66,6 +69,7 @@ public class AdminController {
         this.auditLogService = auditLogService;
         this.feedbackService = feedbackService;
         this.membershipRequestService = membershipRequestService;
+        this.reportsService = reportsService;
         this.uploadStorageService = uploadStorageService;
     }
 
@@ -342,6 +346,11 @@ public class AdminController {
     @GetMapping("/feedback/evaluations")
     public FeedbackEvaluationsData feedbackEvaluations() {
         return feedbackService.adminEvaluations();
+    }
+
+    @GetMapping("/reports/insights")
+    public ReportsInsightsData reportInsights(@RequestParam(defaultValue = "all") String range) {
+        return reportsService.insights(range);
     }
 
     private Organization organizationFromForm(

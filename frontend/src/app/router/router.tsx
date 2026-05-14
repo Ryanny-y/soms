@@ -8,6 +8,7 @@ import { FeedbackPage } from '../../features/feedback/FeedbackPage'
 import { LoginPage } from '../../features/auth/LoginPage'
 import { OrganizationDetailsPage } from '../../features/organizations/OrganizationDetailsPage'
 import { OrganizationsPage } from '../../features/organizations/OrganizationsPage'
+import { ReportsPage } from '../../features/reports/ReportsPage'
 import { StudentPortalPage } from '../../features/student-portal/StudentPortalPage'
 import { ProtectedRoute } from './ProtectedRoute'
 
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
           { path: 'events', element: <EventsPage /> },
           { path: 'attendance', element: <AttendancePage /> },
           { path: 'feedback', element: <FeedbackPage /> },
+          { path: 'reports', element: <ReportsPage /> },
           { path: 'audit', element: <AuditPage /> },
         ],
       },

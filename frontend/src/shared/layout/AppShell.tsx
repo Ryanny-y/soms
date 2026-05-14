@@ -74,7 +74,6 @@ export function AppShell() {
 
         <nav className="grid gap-2">
           {navItems.map(({ key, label, icon: Icon }) => {
-            const disabled = key === 'reports'
             const route = `/${user.role === 'ADMIN' ? 'admin' : 'member'}/${key}`
             const active = location.pathname === route || location.pathname.startsWith(`${route}/`)
 
@@ -84,7 +83,6 @@ export function AppShell() {
                   'relative flex min-h-11 items-center gap-3 rounded-lg px-4 text-left font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-700',
                   active && 'bg-blue-50 text-blue-700 after:absolute after:right-0 after:h-8 after:w-1 after:rounded-full after:bg-blue-600',
                 )}
-                disabled={disabled}
                 key={key}
                 onClick={() => navigate(route)}
                 type="button"

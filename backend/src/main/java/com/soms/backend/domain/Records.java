@@ -185,4 +185,52 @@ public final class Records {
 
     public record FeedbackSubmissionRequest(Integer rating, String comment) {
     }
+
+    public record ReportsSummary(
+            long activeOrganizations,
+            long activeMembers,
+            long totalEvents,
+            long upcomingEvents,
+            long ongoingEvents,
+            long completedEvents,
+            long cancelledEvents,
+            long totalPresent,
+            int attendanceRate,
+            long feedbackResponses,
+            double averageFeedback
+    ) {
+    }
+
+    public record OrganizationInsight(
+            Organization organization,
+            int attendanceRate,
+            long totalEvents,
+            long completedEvents,
+            long totalPresent,
+            long feedbackResponses,
+            double averageFeedback,
+            java.util.List<String> reasons
+    ) {
+    }
+
+    public record EventInsight(
+            Event event,
+            int attendanceRate,
+            long presentCount,
+            long feedbackResponses,
+            double averageFeedback
+    ) {
+    }
+
+    public record ReportsTrendPoint(String label, long value) {
+    }
+
+    public record ReportsInsightsData(
+            ReportsSummary summary,
+            java.util.List<ReportsTrendPoint> eventStatusOverview,
+            java.util.List<OrganizationInsight> topOrganizations,
+            java.util.List<OrganizationInsight> needsAttention,
+            java.util.List<EventInsight> recentEvents
+    ) {
+    }
 }
